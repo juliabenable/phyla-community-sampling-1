@@ -3125,6 +3125,9 @@ button, input { font-family: inherit; }
 .amz { width: 34px; height: 34px; display: block; }
 .bts-id__retailer .amz { width: 36px; height: 36px; }
 .pg-home .bts-how li b { text-wrap: balance; }
+.cs-cal.cs-cal--doc { display: grid; grid-template-rows: 1fr; place-items: center; }
+.cs-cal--doc svg { width: 22px; height: 22px; fill: none; stroke: #5b41d6; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bts-queue[hidden] { display: none; }
 
 /* ===== new for Community Sampling (same tokens as the pages above) ===== */
 /* turned off: the offer */
@@ -3260,20 +3263,18 @@ const C = {
   summary: 'Benable community members buy Phyla Acne Phage Serum on Amazon on your sale day, try it, share an honest review, and are paid back the 50% they paid.',
   contact: { name: 'Katie', email: 'katie@example.com' }, card: { brand: 'Visa', last4: '4242' },
 };
-const MIN = 10, MAX = 500, STEP = 5, PREVIEW = 12, LEAD_DAYS = 2;
+const MIN = 10, MAX = 500, STEP = 5, PREVIEW = 12, LEAD_DAYS = 3;   /* business days between the payment and the sale day */
 const HOLIDAYS = ['2026-12-25', '2027-01-01'];
-const TODAY = { off: '2026-12-15', ready: '2026-12-15', filling: '2026-12-16', saleday: '2026-12-18', trying: '2026-12-22', reviews: '2026-12-31', done: '2027-01-08' };
-const STAGES = [['off', 'Off'], ['ready', 'Turned on'], ['filling', 'Filling spots'], ['saleday', 'Sale day'], ['trying', 'Trying it'], ['reviews', 'Reviews coming in'], ['done', 'All done']];
+const TODAY = { off: '2026-12-15', ready: '2026-12-15', invoiced: '2026-12-15', filling: '2026-12-16', saleday: '2026-12-18', trying: '2026-12-22', reviews: '2026-12-31', done: '2027-01-08' };
+const STAGES = [['off', 'Off'], ['ready', 'Turned on'], ['invoiced', 'Invoice sent'], ['filling', 'Filling spots'], ['saleday', 'Sale day'], ['trying', 'Trying it'], ['reviews', 'Reviews coming in'], ['done', 'All done']];
 
-/* The quote, worked out the way BuyTryShare::Quote does it: product and tax at no markup, the fee, then Stripe's 2.9% + 30c at cost. */
-const quoteFor = (creators, balance = 0) => {
+/* The invoice: product and tax at no markup, the fee, and the month's add-on on the first one. It's paid by bank transfer, so there is no card fee. */
+const quoteFor = (creators, balance = 0, month = false) => {
   const product = creators * C.unit_price_cents, tax = creators * C.unit_tax_cents, fee = creators * C.unit_fee_cents;
   const gross = product + tax + fee;
-  let applied = balance > 0 ? Math.min(balance, gross) : balance;
-  if (balance > 0 && gross - applied > 0 && gross - applied < 50) applied = gross - 50;
-  const subtotal = gross - applied;
-  const total = subtotal > 0 ? Math.floor((2000 * (subtotal + 30) + 971) / 1942) : subtotal;
-  return { creators, product, tax, fee, applied, balance, group: product + tax - applied, subtotal, stripe: total - subtotal, total };
+  const applied = balance > 0 ? Math.min(balance, gross) : 0;
+  const sub = month ? C.sub_cents : 0;
+  return { creators, product, tax, fee, applied, balance, group: product + tax - applied, sub, total: gross - applied + sub };
 };
 const snap = (value) => {
   const typed = Number.parseInt(value, 10);
@@ -3302,21 +3303,20 @@ const P = NAMES.map((name, i) => {
 /* ---------- screenshots people send us, drawn here so the page carries no extra files ---------- */
 const STAR = 'M0-8.5 2.5-2.7 8.8-2.7 3.8 1.4 5.4 7.6 0 3.9-5.4 7.6-3.8 1.4-8.8-2.7-2.5-2.7Z';
 const wrap = (text, max) => text.split(' ').reduce((lines, w) => { const last = lines[lines.length - 1]; if ((last + ' ' + w).trim().length > max) lines.push(w); else lines[lines.length - 1] = (last + ' ' + w).trim(); return lines; }, ['']);
-/* Their review as they wrote it on Amazon, screenshotted before they tap Submit: nobody waits for Amazon to publish it. */
+/* Their review as Amazon confirms it once they tap Submit. Nobody waits for Amazon to publish it. */
 const reviewShot = (p) => {
-  const [title, body] = REVIEWS[p.stars], bl = wrap(body, 40);
-  const first = `${p.name.split(' ')[0]} ${p.name.split(' ')[1][0]}.`, y1 = 278 + bl.length * 19 + 22;
-  return `<svg viewBox="0 0 360 640" preserveAspectRatio="xMidYMin slice" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="Screenshot of the Amazon review ${esc(first)} wrote, ${p.stars} stars">
+  const [title, body] = REVIEWS[p.stars], t = wrap(title, 34), bl = wrap(body, 44);
+  const first = `${p.name.split(' ')[0]} ${p.name.split(' ')[1][0]}.`, y = 322 + t.length * 19;
+  return `<svg viewBox="0 0 360 640" preserveAspectRatio="xMidYMin slice" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="Screenshot of the Amazon review ${esc(first)} submitted, ${p.stars} stars">
     <rect width="360" height="640" fill="#fff"/><rect width="360" height="64" fill="#232f3e"/><rect x="14" y="16" width="332" height="34" rx="8" fill="#fff"/><text x="28" y="38" font-size="13" fill="#6b7280">Search Amazon</text>
-    <text x="18" y="102" font-size="19" font-weight="700" fill="#0f1111">How was the item?</text>
-    <use href="#prodimg" x="18" y="118"/><text x="90" y="144" font-size="13" fill="#0f1111">Phyla Acne Phage Serum,</text><text x="90" y="162" font-size="13" fill="#0f1111">1 fl oz</text>
-    ${[0, 1, 2, 3, 4].map((k) => `<path d="${STAR}" transform="translate(${36 + k * 36} 220) scale(1.6)" fill="${k < p.stars ? '#de7921' : '#fff'}" stroke="#de7921" stroke-width="0.9"/>`).join('')}
-    <text x="18" y="266" font-size="15" font-weight="700" fill="#0f1111">Write a review</text>
-    <rect x="18" y="278" width="324" height="${bl.length * 19 + 22}" rx="8" fill="#fff" stroke="#888c8c"/>
-    ${bl.map((l, k) => `<text x="30" y="${301 + k * 19}" font-size="13.5" fill="#0f1111">${esc(l)}</text>`).join('')}
-    <text x="18" y="${y1 + 34}" font-size="15" font-weight="700" fill="#0f1111">Title your review</text>
-    <rect x="18" y="${y1 + 46}" width="324" height="40" rx="8" fill="#fff" stroke="#888c8c"/><text x="30" y="${y1 + 71}" font-size="13.5" fill="#0f1111">${esc(title)}</text>
-    <rect x="18" y="${y1 + 106}" width="324" height="44" rx="22" fill="#ffd814"/><text x="180" y="${y1 + 133}" font-size="14" fill="#0f1111" text-anchor="middle">Submit</text>
+    <circle cx="32" cy="100" r="14" fill="#067d62"/><path d="M25.5 100.5l4.5 4.5 8.5-9.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="56" y="107" font-size="19" font-weight="700" fill="#0f1111">Review submitted</text>
+    <text x="18" y="140" font-size="13" fill="#565959">Thank you! We're processing your review.</text><text x="18" y="159" font-size="13" fill="#565959">This can take several days.</text>
+    <rect x="18" y="178" width="324" height="1" fill="#e7e7e7"/>
+    <use href="#prodimg" x="18" y="192"/><text x="90" y="218" font-size="13" fill="#0f1111">Phyla Acne Phage Serum,</text><text x="90" y="236" font-size="13" fill="#0f1111">1 fl oz</text>
+    ${[0, 1, 2, 3, 4].map((k) => `<path d="${STAR}" transform="translate(${28 + k * 21} 290)" fill="${k < p.stars ? '#de7921' : '#fff'}" stroke="#de7921" stroke-width="1.2"/>`).join('')}
+    ${t.map((l, k) => `<text x="18" y="${322 + k * 19}" font-size="15" font-weight="700" fill="#0f1111">${esc(l)}</text>`).join('')}
+    ${bl.map((l, k) => `<text x="18" y="${y + 8 + k * 19}" font-size="13.5" fill="#0f1111">${esc(l)}</text>`).join('')}
     <rect y="580" width="360" height="60" fill="#fff"/><rect y="580" width="360" height="1" fill="#d5d9d9"/>
     ${[45, 135, 225, 315].map((x, k) => `<circle cx="${x}" cy="606" r="9" fill="none" stroke="${k === 1 ? '#007185' : '#565959'}" stroke-width="1.8"/>`).join('')}<rect x="110" y="630" width="140" height="4" rx="2" fill="#0f1111"/>
   </svg>`;
@@ -3343,21 +3343,23 @@ function model() {
   const M = { st, today, enabled: st !== 'off', state: 'ready', counts: { done: 0, in_flight: 0 }, batches: [], completed: [], balance: 0, sale: null, saleDay: S.saleDay };
   if (st === 'off' || st === 'ready') return M;
   const n = S.custom ? S.custom.count : 50;
-  const cfg = S.custom ? { filled: 0, ordered: 0, done: 0, credited: 0 }
+  const unpaid = st === 'invoiced' || !!(S.custom && !S.custom.paid);   /* invoice sent, not paid yet: nothing starts */
+  const cfg = S.custom || st === 'invoiced' ? { filled: 0, ordered: 0, done: 0, credited: 0 }
     : { filling: { filled: 38, ordered: 0, done: 0, credited: 0 }, saleday: { filled: 50, ordered: 31, done: 0, credited: 0 }, trying: { filled: 46, ordered: 46, done: 0, credited: 4 }, reviews: { filled: 46, ordered: 46, done: 29, credited: 4 }, done: { filled: 43, ordered: 43, done: 43, credited: 7 } }[st];
   if (st === 'saleday' && !S.couponLive) cfg.ordered = 0;   /* nobody orders before the brand says the coupon is live */
   const people = P.slice(0, cfg.filled);
   const spots = [...people.slice(0, cfg.done).map((p) => ({ state: 'done', p })), ...people.slice(cfg.done).map((p) => ({ state: 'flight', p })), ...Array(n - cfg.credited - cfg.filled).fill({ state: 'open' })];
   M.batches = [{ id: 1, added_on: '2026-12-15', creators_count: n, ...cfg, spots }];
   M.completed = people.slice(0, cfg.done).sort((a, b) => (a.reviewed < b.reviewed ? 1 : a.reviewed > b.reviewed ? -1 : a.id - b.id));
-  M.counts = { done: cfg.done, in_flight: n - cfg.credited - cfg.done };
-  M.state = M.counts.in_flight === 0 && cfg.done > 0 ? 'completed' : 'active';
+  M.counts = { done: cfg.done, in_flight: unpaid ? 0 : n - cfg.credited - cfg.done };
+  M.state = unpaid ? 'unpaid' : M.counts.in_flight === 0 && cfg.done > 0 ? 'completed' : 'active';
   M.balance = cfg.credited * (C.unit_price_cents + C.unit_tax_cents + C.unit_fee_cents);
-  M.sold = S.custom ? 0 : { filling: 0, saleday: 31, trying: 46, reviews: 46, done: 46 }[st]; M.n = n;
-  M.sale = !S.saleDay ? 'none' : st === 'filling' ? 'scheduled' : st === 'saleday' ? 'today' : st === 'trying' ? 'closed' : 'past';
+  M.sold = S.custom || st === 'invoiced' ? 0 : { filling: 0, saleday: 31, trying: 46, reviews: 46, done: 46 }[st]; M.n = n;
+  M.invoice = S.custom && S.custom.total ? S.custom.total : quoteFor(n, 0, true).total;
+  M.sale = unpaid ? 'unpaid' : !S.saleDay ? 'none' : st === 'filling' ? 'scheduled' : st === 'saleday' ? 'today' : st === 'trying' ? 'closed' : 'past';
   return M;
 }
-const PILLS = { ready: ['Ready for community members', 'ready'], active: ['Active', 'live'], completed: ['Completed', 'done'] };
+const PILLS = { ready: ['Ready for community members', 'ready'], active: ['Active', 'live'], completed: ['Completed', 'done'], unpaid: ['Waiting for payment', 'ready'] };
 const flightNote = (n, { hasCreators = false, inCampaign = false } = {}) => {
   if (n > 0) return inCampaign ? 'underway' : n === 1 ? 'purchase and review underway' : 'purchases and reviews underway';
   if (hasCreators) return 'nothing underway right now';
@@ -3406,7 +3408,7 @@ const offView = () => `<div class="bts-page pg-home">${pageHeader}<div class="bt
         <li><span class="cs-tick">${TICK}</span><span>${unit(C.unit_fee_cents)} per community member who takes part<small>Your product is paid back to them at cost, with no markup.</small></span></li>
         <li><span class="cs-tick">${TICK}</span><span>Credited back for anyone who doesn't finish<small>Usually 5 to 20%.</small></span></li>
       </ul></div>
-    <div class="cs-off__side"><div class="cs-price"><b>${unit(C.sub_cents)}</b><span>per month</span></div><p>Billed today, then monthly.</p>
+    <div class="cs-off__side"><div class="cs-price"><b>${unit(C.sub_cents)}</b><span>per month</span></div><p>On your invoice each month.</p>
       <button type="button" class="cs-btn-primary" data-act="sub-open">Turn on Community Sampling</button></div>
   </section>
   ${howItWorks(true)}
@@ -3430,7 +3432,7 @@ const homeView = (M) => {
     <button type="button" class="bts-card bts-camp" data-act="camp" aria-label="Open ${C.name}">
       <span class="bts-camp__tiles"><span class="bts-tile">${AMZ}</span><span class="bts-tile bts-tile--product"><img src="${IMG.product}" alt=""></span></span>
       <span class="bts-camp__text"><span class="bts-camp__name">${C.name}</span><span class="bts-sub">${C.product_name} · ${C.retailer_name}, online${M.sale && M.sale !== 'none' ? ` · Sale day ${day(M.saleDay)}` : ''}</span></span>
-      <span class="bts-camp__right">${M.state === 'ready' ? `<span class="bts-pill bts-pill--ready"><span class="bts-dot"></span>${PILLS.ready[0]}</span>` : `<span class="bts-mini"><b>${M.counts.done}</b><span><i class="green"></i>Done</span></span><span class="bts-mini"><b>${M.counts.in_flight}</b><span><i class="purple"></i>In flight</span></span>`}<svg class="bts-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></span>
+      <span class="bts-camp__right">${M.state === 'ready' || M.state === 'unpaid' ? `<span class="bts-pill bts-pill--ready"><span class="bts-dot"></span>${PILLS[M.state][0]}</span>` : `<span class="bts-mini"><b>${M.counts.done}</b><span><i class="green"></i>Done</span></span><span class="bts-mini"><b>${M.counts.in_flight}</b><span><i class="purple"></i>In flight</span></span>`}<svg class="bts-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></span>
     </button>
     <button type="button" class="bts-card bts-camp bts-camp--new" data-act="copy:new"><span class="bts-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span>
       <span class="bts-camp__text"><span class="bts-camp__name">Create a new Community Sampling campaign</span><span class="bts-sub">Email us the product, and we’ll set it up for you.</span></span></button>
@@ -3441,7 +3443,9 @@ const homeView = (M) => {
 const calTile = (iso) => `<span class="cs-cal" aria-hidden="true"><span>${MONTHS[dt(iso).getMonth()]}</span><b>${dt(iso).getDate()}</b></span>`;
 const saleCard = (M) => {
   const b = M.batches[0], spots = b.creators_count - b.credited, d = M.saleDay;
-  if (M.sale === 'none') return `<section class="bts-card cs-sale"><div class="cs-sale__top"><span class="cs-cal" aria-hidden="true"><span>Day</span><b>?</b></span><div class="cs-sale__text"><h2>Pick your sale day</h2><p>The one day your 50% off coupon runs on Amazon. We start recruiting once it's set.</p></div><button type="button" class="cs-btn-primary" data-act="day-open">Pick your sale day</button></div></section>`;
+  if (M.sale === 'unpaid') return `<section class="bts-card cs-sale"><div class="cs-sale__top"><span class="cs-cal cs-cal--doc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" /><path d="M9 8h6M9 12h6" /></svg></span><div class="cs-sale__text"><h2>Waiting for your payment</h2><p>We emailed you an invoice for ${money(M.invoice)} on ${day(b.added_on)}. You can pay it by ACH or wire transfer. Once it's paid, you pick your sale day and Katie's team starts recruiting.</p></div><span class="bts-pill bts-pill--ready"><span class="bts-dot"></span>Invoice sent</span></div>
+    <div class="cs-sale__foot"><span>Didn't get it? <button type="button" class="cs-link" data-act="copy:invoice">Email ${C.contact.name}</button></span></div></section>`;
+  if (M.sale === 'none') return `<section class="bts-card cs-sale"><div class="cs-sale__top"><span class="cs-cal" aria-hidden="true"><span>Day</span><b>?</b></span><div class="cs-sale__text"><h2>Pick your sale day</h2><p>Your invoice is paid. Pick the one day your 50% off coupon runs on Amazon. We start recruiting once it's set.</p></div><button type="button" class="cs-btn-primary" data-act="day-open">Pick your sale day</button></div></section>`;
   if (M.sale === 'past') return `<section class="bts-card cs-sale cs-sale--past"><div class="cs-sale__top">${calTile(d)}<div class="cs-sale__text"><h2>Sale day was ${longDay(d)}</h2><p>${M.sold} of ${M.n} community members ordered that day.</p></div></div></section>`;
   if (M.sale === 'closed') return `<section class="bts-card cs-sale"><div class="cs-sale__top">${calTile(d)}<div class="cs-sale__text"><h2>Sale day was ${longDay(d)}</h2><p>${M.sold} of ${M.n} community members ordered. ${M.n - M.sold} didn't order in time and are credited back to your balance. You can turn your coupon off.</p></div><span class="bts-pill bts-pill--done">Closed</span></div></section>`;
   const list = `<ul class="cs-sale__list">
@@ -3465,7 +3469,7 @@ const campView = (M) => {
   const visible = S.showAll ? M.completed : M.completed.slice(0, PREVIEW);
   const body = !b ? `<div class="bts-card bts-empty"><span class="bts-empty__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" /><path d="M9 8h6M9 12h6" /></svg></span><h2>Completed purchases and reviews show up here</h2><p>Once we’ve checked someone’s receipt and review, you’ll see them here.</p></div>`
     : `${saleCard(M)}
-    <section class="bts-card bts-queue"><h2>Your spots</h2><div class="bts-batches"><div>
+    <section class="bts-card bts-queue"${M.sale === 'unpaid' ? ' hidden' : ''}><h2>Your spots</h2><div class="bts-batches"><div>
       <div class="bts-batch-head"><span class="bts-batch-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-6 6.5-6s5.9 2.4 6.5 6" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3.2 2.8 3.5 6" /></svg>Added ${day(b.added_on)} · ${plural(b.creators_count, 'community member')}${b.credited ? ` · ${b.credited} credited back` : ''}</span>
         <span class="bts-funnel"><b>${b.filled}</b>/${b.creators_count - b.credited} spots filled <i>›</i>${b.ordered ? ` <b>${b.ordered}</b> ordered <i>›</i>` : ''} <b>${b.done}</b> verified purchases and reviews</span></div>
       <div class="bts-spots">${b.spots.map((s) => s.state === 'done' ? `<button type="button" class="bts-spot bts-spot--done" title="${esc(s.p.name)}: verified purchase and review" data-act="person:${s.p.id}">${s.p.avatar ? avatar(s.p) : `<span>${initials(s.p.name)}</span>`}<span class="bts-spot__ok">${TICK}</span></button>`
@@ -3501,12 +3505,13 @@ const shell = (inner, { scope = '', width = 560, sheet = false } = {}) => `<div 
   <div class="brand-portal-modal__content ${scope}" style="${sheet ? 'width: min(460px, 100vw); height: 100%;' : `width: min(${width}px, calc(100vw - 32px));`}">${inner}</div></div>`;
 const X = '<button type="button" class="bts-x" aria-label="Close" data-act="close">×</button>';
 
-/* Sale days on offer: weekdays only (the team is online), never a public holiday, and a clear day after paying to fill the spots. */
+/* Sale days on offer: weekdays only (the team is online), never a public holiday, and at least 3 business days after the payment, the time Katie's team needs to fill the spots. */
 const isSaleDay = (iso) => { const d = dt(iso).getDay(); return d !== 0 && d !== 6 && !HOLIDAYS.includes(iso); };
-const dayChoices = (from) => { const out = []; let d = addDays(from, LEAD_DAYS); while (out.length < 6) { if (isSaleDay(d)) out.push(d); d = addDays(d, 1); } return out; };
+const addBusinessDays = (iso, n) => { let d = iso; while (n > 0) { d = addDays(d, 1); if (isSaleDay(d)) n -= 1; } return d; };
+const dayChoices = (from) => { const out = []; let d = addBusinessDays(from, LEAD_DAYS); while (out.length < 6) { if (isSaleDay(d)) out.push(d); d = addDays(d, 1); } return out; };
 const defaultDay = (from) => { const c = dayChoices(from); return c.includes('2026-12-18') ? '2026-12-18' : c[0]; };
 const addModal = (M) => {
-  const a = S.modal, q = quoteFor(a.count, M.balance), earliest = dayChoices(M.today)[0];
+  const a = S.modal, q = quoteFor(a.count, M.balance, a.month), earliest = dayChoices(M.today)[0];
   let inner;
   if (a.step === 'queued') inner = `<div class="bts-queued"><div class="bts-queued__spots" aria-hidden="true">${Array.from({ length: Math.min(a.count, 100) }, (_, i) => `<span class="bts-spot" style="animation-delay:${Math.min(i * 22, 1400)}ms"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6" /><path d="M5 20c.8-4 3.6-6.4 7-6.4s6.2 2.4 7 6.4Z" /></svg></span>`).join('')}</div>
       <h2 id="bts-add-title">Your ${a.count} spots are open</h2>
@@ -3515,16 +3520,19 @@ const addModal = (M) => {
       <button type="button" class="bts-primary" data-act="add-done">See your spots</button></div>`;
   else if (a.step === 'day') inner = `<div class="bts-add__head"><div><h2 id="bts-add-title">Pick your sale day</h2><p>The one day your 50% off coupon runs on Amazon. Everyone orders within those 24 hours.</p></div>${a.fromCard ? X : ''}</div>
       <div class="cs-days" role="radiogroup" aria-label="Sale day">${dayChoices(M.today).map((d, k) => `<button type="button" class="bts-choice ${a.day === d ? 'on' : ''}" role="radio" aria-checked="${a.day === d}" data-act="day:${d}"><b>${day(d)}</b><span>${WEEK[dt(d).getDay()]}${k === 0 ? ' · Earliest' : ''}</span></button>`).join('')}</div>
-      <p class="bts-fine">Weekdays only, so Katie's team is online on the day. The earliest is ${longDay(earliest)}, which leaves a day to fill your spots.</p>
+      <p class="bts-fine">Weekdays only, so Katie's team is online on the day. The earliest is ${longDay(earliest)}: we need 3 business days after your payment to fill your spots.</p>
       <div class="cs-what"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" /><path d="M7.5 7.5h.01" /></svg><span>On ${longDay(a.day)}, turn on a 50% off coupon for ${C.product_name} on Amazon, live from 12:00am to 11:59pm PT.</span></div>
       <button type="button" class="bts-primary" data-act="day-set">Set sale day</button>`;
-  else if (a.step === 'paying') inner = `<div class="bts-add__head"><div><h2 id="bts-add-title">Pay</h2></div></div><div class="bts-paying" role="status"><span class="bts-spinner" aria-hidden="true"></span><b>Paying ${money(q.total)}</b></div>`;
-  else if (a.step === 'confirm') inner = `<div class="bts-add__head"><div><h2 id="bts-add-title">Pay</h2></div>${X}</div>
+  else if (a.step === 'paying') inner = `<div class="bts-add__head"><div><h2 id="bts-add-title">Create your invoice</h2></div></div><div class="bts-paying" role="status"><span class="bts-spinner" aria-hidden="true"></span><b>Creating your invoice</b></div>`;
+  else if (a.step === 'invoiced') inner = `<div class="bts-add__head"><div><h2 id="bts-add-title">Your invoice is on its way</h2><p>Katie's team is emailing you an invoice for ${money(q.total)}. You can pay it by ACH or wire transfer.</p></div></div>
+      <div class="cs-what"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5h.01" /></svg><span>Once it's paid, you pick your sale day and Katie's team starts recruiting your ${a.count} Benable community members.</span></div>
+      <button type="button" class="bts-primary" data-act="add-done">Got it</button>`;
+  else if (a.step === 'confirm') inner = `<div class="bts-add__head"><div><h2 id="bts-add-title">Create your invoice</h2></div>${X}</div>
       <div class="bts-invoice"><div><span class="bts-fine">Benable · Community Sampling</span><b>${plural(q.creators, 'verified purchase')} · ${C.name}</b></div><div class="bts-invoice__total">${money(q.total)}</div></div>
-      <div class="bts-field"><span>Card on file</span><span class="bts-fine">${C.card.brand} ···· ${C.card.last4}</span></div>
-      <button type="button" class="bts-primary" data-act="add-pay">Pay ${money(q.total)}</button>
-      <button type="button" class="bts-quiet" data-act="add-pay">Use another card</button>
-      <button type="button" class="bts-quiet" data-act="add-back">Back</button>`;
+      <div class="bts-field"><span>How you pay</span><span class="bts-fine">ACH or wire transfer</span></div>
+      <button type="button" class="bts-primary" data-act="add-pay">Create invoice</button>
+      <button type="button" class="bts-quiet" data-act="add-back">Back</button>
+      <p class="bts-fine bts-center">Katie's team emails it to you today.</p>`;
   else inner = `<div class="bts-add__head"><div><h2 id="bts-add-title">Add community members</h2><p>Each Benable community member buys your product on Amazon on your sale day, tries it, and shares an honest review. We check their receipt and review, then pay them back the 50% they paid.</p></div>${X}</div>
       <div class="bts-choices" role="radiogroup" aria-label="How many community members">${[25, 50, 100].map((v) => `<button type="button" class="bts-choice ${a.count === v ? 'on' : ''}" role="radio" aria-checked="${a.count === v}" data-act="count:${v}"><b>${v}</b><span>community members</span></button>`).join('')}</div>
       <div class="bts-other"><label for="bts-other-count">Or pick another amount</label><div class="bts-stepper"><button type="button" aria-label="5 fewer" ${a.count <= MIN ? 'disabled' : ''} data-act="count:${a.count - STEP}">−</button><input id="bts-other-count" type="number" inputmode="numeric" min="${MIN}" max="${MAX}" step="1" value="${a.count}"><button type="button" aria-label="5 more" ${a.count >= MAX ? 'disabled' : ''} data-act="count:${a.count + STEP}">+</button></div><span class="bts-hint ${a.note ? 'warn' : ''}">${a.note || 'Any number from 10 to 500'}</span></div>
@@ -3533,31 +3541,25 @@ const addModal = (M) => {
       <div class="bts-lines" aria-live="polite">
         <div class="bts-line bts-line--head"><span><span>Your product, paid back to community members <em class="bts-tag">No markup</em></span></span><span>${money(q.group)}</span></div>
         <div class="bts-line bts-line--sub"><span>Product cost<small><span class="bts-num">${q.creators} × ${unit(C.unit_price_cents)}</span> price after your 50% off coupon</small></span><span>${money(q.product)}</span></div>
-        <div class="bts-line bts-line--sub"><span><span>Est. sales tax <span class="bts-tip" tabindex="0" role="note">ⓘ<span class="bts-tip__box">Sales and local tax differ by state and city, so we check every receipt. Any difference goes to your balance and is settled on your next purchase.</span></span></span><small><span class="bts-num">${q.creators} × ${unit(C.unit_tax_cents)}</span></small></span><span>${money(q.tax)}</span></div>
+        <div class="bts-line bts-line--sub"><span><span>Est. sales tax <span class="bts-tip" tabindex="0" role="note">ⓘ<span class="bts-tip__box">Sales and local tax differ by state and city, so we check every receipt. Any difference goes to your balance and is settled on your next invoice.</span></span></span><small><span class="bts-num">${q.creators} × ${unit(C.unit_tax_cents)}</span></small></span><span>${money(q.tax)}</span></div>
         ${q.applied > 0 ? `<div class="bts-line bts-line--sub green"><span>Your balance<small>Credited back from past purchases</small></span><span>−${money(q.applied)}</span></div>` : ''}
         <div class="bts-line bts-line--head"><span>End-to-end management by Benable<small><span class="bts-num">${q.creators} × ${unit(C.unit_fee_cents)}</span> · Finding and vetting community members, sale day reminders, receipt and review checks, and payouts</small></span><span>${money(q.fee)}</span></div>
-        <div class="bts-line"><span>Stripe processing fee (at cost)<small>2.9% + 30¢</small></span><span>${money(q.stripe)}</span></div>
-        <div class="bts-line bts-line--total"><span>Total<small>All-in cost for ${plural(q.creators, 'community member')} to buy and try your product, coordinated end to end.</small></span><span>${money(q.total)}</span></div>
+        ${q.sub ? `<div class="bts-line bts-line--head"><span>Community Sampling, first month<small>Monthly add-on</small></span><span>${money(q.sub)}</span></div>` : ''}
+        <div class="bts-line bts-line--total"><span>Invoice total<small>All-in cost for ${plural(q.creators, 'community member')} to buy and try your product, coordinated end to end.</small></span><span>${money(q.total)}</span></div>
       </div>
-      <button type="button" class="bts-primary" data-act="add-confirm">Purchase</button>
-      <p class="bts-fine bts-center">You pick your sale day next. We start recruiting once it's set.</p>`;
+      <button type="button" class="bts-primary" data-act="add-confirm">Create invoice</button>
+      <p class="bts-fine bts-center">You pay it by ACH or wire transfer. Once it's paid, you pick your sale day and we start recruiting.</p>`;
   return shell(`<div class="bts-add">${inner}</div>`, { scope: 'm-add' });
 };
 
-const subModal = () => {
-  const s = S.modal;
-  const inner = s.step === 'paying' ? `<div class="bts-add__head"><div><h2>Pay</h2></div></div><div class="bts-paying" role="status"><span class="bts-spinner" aria-hidden="true"></span><b>Paying ${money(C.sub_cents)}</b></div>`
-    : `<div class="bts-add__head"><div><h2>Turn on Community Sampling</h2><p>An add-on to your Benable plan. Month to month, cancel anytime.</p></div>${X}</div>
+const subModal = () => shell(`<div class="bts-add"><div class="bts-add__head"><div><h2>Turn on Community Sampling</h2><p>An add-on to your Benable plan. Month to month, cancel anytime.</p></div>${X}</div>
       <div class="bts-lines">
         <div class="bts-line bts-line--head"><span>Community Sampling<small>Monthly add-on</small></span><span>${money(C.sub_cents)}</span></div>
         <div class="bts-line"><span>Activation fee<small>Waived</small></span><span><span class="cs-strike">$500.00</span></span></div>
-        <div class="bts-line bts-line--total"><span>Due today<small>Then ${money(C.sub_cents)} on the 15th of each month, until you cancel.</small></span><span>${money(C.sub_cents)}</span></div>
+        <div class="bts-line bts-line--total"><span>Per month<small>On your invoice each month, until you cancel. The first month goes on your first invoice.</small></span><span>${money(C.sub_cents)}</span></div>
       </div>
-      <div class="bts-field"><span>Card on file</span><span class="bts-fine">${C.card.brand} ···· ${C.card.last4}</span></div>
-      <button type="button" class="bts-primary" data-act="sub-pay">Pay ${money(C.sub_cents)}</button>
-      <p class="bts-fine bts-center">Spots and paybacks are bought separately, when you add community members.</p>`;
-  return shell(`<div class="bts-add">${inner}</div>`, { scope: 'm-add' });
-};
+      <button type="button" class="bts-primary" data-act="sub-pay">Turn on Community Sampling</button>
+      <p class="bts-fine bts-center">Spots and paybacks are invoiced when you add community members.</p></div>`, { scope: 'm-add' });
 
 const briefModal = (M) => shell(`<div class="bts-brief">
   <div class="bts-brief__head"><div><h2 id="bts-brief-title">Brief</h2><p>What community members follow to buy, try and review</p></div>${X}</div>
@@ -3571,7 +3573,7 @@ const briefModal = (M) => shell(`<div class="bts-brief">
       <div class="bts-pdf__brand"><span class="bts-pdf__logo">P</span>Phyla × Benable · Community Sampling</div>
       <h3>${C.branded}, on Amazon</h3>
       <div><p class="bts-eyebrow">What to do</p><ul><li>Order the serum on Amazon on the sale day, with the 50% off coupon.</li><li>Upload a screenshot of the order confirmation.</li><li>Try it for 5 business days after it arrives.</li></ul></div>
-      <div><p class="bts-eyebrow">The review</p><ul><li>Share an honest review on Amazon within 5 days of our reminder.</li><li>Any rating, in their own words. We never ask for a rating.</li><li>They send us a screenshot of their review before they submit it. Amazon can take up to 14 days to publish a review.</li></ul></div>
+      <div><p class="bts-eyebrow">The review</p><ul><li>Share an honest review on Amazon within 5 days of our reminder.</li><li>Any rating, in their own words. We never ask for a rating.</li><li>They send us a screenshot once they've submitted it. Amazon can take up to 14 days to publish a review.</li></ul></div>
       <div><p class="bts-eyebrow">Good to know</p><ul><li>They're paid back what they paid, tax included, once their steps are done.</li><li>No content is required.</li><li>Anyone who returns the product isn't eligible for future free products or campaigns.</li></ul></div>
     </div></div>
     <div class="bts-brief__foot"><span class="bts-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Locked so everyone works from the same brief</span><button type="button" class="bts-btn" data-act="copy:brief">Request changes</button></div>
@@ -3581,6 +3583,7 @@ const COPY = {
   new: ['Launch another Community Sampling campaign', `Send ${C.contact.name} a quick email to launch another Community Sampling campaign. Tell us the product, and we’ll set it up here for you.`],
   brief: ['Request a change', `Email ${C.contact.name} if you'd like a change. We'll update the brief and let you know when it's live.`],
   issue: ['Tell our team', `Something look off? Email ${C.contact.name} and we'll look into it.`],
+  invoice: ['Ask about your invoice', `Email ${C.contact.name} and we'll resend it or answer any question about it.`],
   day: ['Move your sale day', `Email ${C.contact.name} and we'll move it. Community members already have the date, so the earlier you tell us, the better.`],
 };
 const copyModal = () => { const [title, body] = COPY[S.modal.kind]; return shell(`<div class="bts-copy"><div class="bts-copy__head"><h2 id="bts-copy-title">${title}</h2><button type="button" class="bts-copy__x" aria-label="Close" data-act="close">×</button></div><p>${body}</p><div class="bts-copy__box"><code>${C.contact.email}</code><button type="button" class="bts-copy__btn" data-act="copy-email">${S.modal.copied ? 'Copied' : 'Copy email'}</button></div></div>`, { scope: 'm-copy', width: 480 }); };
@@ -3595,19 +3598,19 @@ const sheetModal = (M) => {
         <ul>${li(`Bought ${day(p.bought)} <button type="button" class="bts-link" data-act="light:receipt">View receipt</button>`)}${li(`Reviewed ${day(p.reviewed)} on Amazon`)}${paid ? li(`Paid back ${day(p.paidBack)}`) : ''}</ul></section>
       <section class="bts-posts"><p class="bts-eyebrow">Review</p><div class="bts-posts__grid one"><div class="bts-tile">
         <button type="button" class="bts-tile__media" data-act="light:review" aria-label="Open review">${thumb(p, 'lg')}</button>
-        <div class="bts-tile__cap"><b>Amazon review</b><span>Posted ${day(p.reviewed)}</span></div>
+        <div class="bts-tile__cap"><b>Amazon review</b><span>Submitted ${day(p.reviewed)}</span></div>
         <a class="bts-btn" href="https://www.amazon.com/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>View on Amazon</a>
       </div></div></section>
       <p class="bts-sheet__foot">Something off? <button type="button" class="bts-link" data-act="copy:issue">Tell our team</button></p>
     </div></aside>
     ${L ? `<div class="bts-lightbox" data-act="light:"><div class="bts-lightbox__inner" role="dialog" aria-label="${L === 'receipt' ? 'Receipt' : 'Review'}"><div class="bts-lightbox__head"><span>${L === 'receipt' ? 'Receipt' : 'Review'} · ${esc(p.name)}</span><button type="button" class="bts-x" aria-label="Close" data-act="light:">×</button></div>
       <div class="bts-lightbox__photo">${L === 'receipt' ? orderShot(p) : reviewShot(p)}</div>
-      <div class="bts-lightbox__foot">${TICK}${L === 'receipt' ? `Receipt verified ${day(p.bought)}` : `Review checked ${day(p.reviewed)}`}</div></div></div>` : ''}`, { scope: 'm-sheet', sheet: true });
+      <div class="bts-lightbox__foot">${TICK}${L === 'receipt' ? `Receipt verified ${day(p.bought)}` : `Review submitted ${day(p.reviewed)}`}</div></div></div>` : ''}`, { scope: 'm-sheet', sheet: true });
 };
 
 /* ---------- prototype chrome ---------- */
-const demoBar = () => `<span>DEMO</span>${STAGES.map(([k, label]) => `<button type="button" data-stage="${k}" aria-pressed="${S.stage === k && !S.custom}">${label}<small>${day(TODAY[k])}</small></button>`).join('')}`;
-const q50 = quoteFor(50);
+const demoBar = () => `<span>DEMO</span>${STAGES.map(([k, label]) => `<button type="button" data-stage="${k}" aria-pressed="${S.stage === k && !S.custom}">${label}<small>${day(TODAY[k])}</small></button>`).join('')}${S.stage === 'invoiced' || (S.custom && !S.custom.paid) ? '<i></i><button type="button" data-act="demo-paid">Mark invoice as paid</button>' : ''}`;
+const q50 = quoteFor(50, 0, true);
 const notes = () => '';
 
 /* ---------- render ---------- */
@@ -3641,12 +3644,13 @@ document.addEventListener('click', (e) => {
   else if (act === 'light') S.light = arg || null;
   else if (act === 'coupon') S.couponLive = true;
   else if (act === 'sub-open') S.modal = { type: 'sub', step: 'confirm' };
-  else if (act === 'sub-pay') { m.step = 'paying'; setTimeout(() => { S.modal = null; S.stage = 'ready'; S.route = 'home'; render(); toast('Community Sampling is on. Add community members to your first campaign.'); }, 1100); }
-  else if (act === 'add-open') S.modal = { type: 'add', step: 'pick', count: 50, note: '', day: defaultDay(model().today) };
+  else if (act === 'sub-pay') { S.modal = null; S.stage = 'ready'; S.route = 'home'; render(); toast('Community Sampling is on. Add community members to your first campaign.'); return; }
+  else if (act === 'add-open') { document.getElementById('toast').innerHTML = ''; S.modal = { type: 'add', step: 'pick', count: 50, note: '', month: !model().batches.length, day: defaultDay(model().today) }; }
   else if (act === 'count') { m.count = Math.max(MIN, Math.min(MAX, +arg)); m.note = ''; }
   else if (act === 'add-confirm') m.step = 'confirm';
   else if (act === 'add-back') m.step = 'pick';
-  else if (act === 'add-pay') { m.step = 'paying'; setTimeout(() => { m.step = 'day'; S.stage = 'filling'; S.custom = { count: m.count, today: TODAY.ready }; S.saleDay = null; S.route = 'camp'; render(); toast(`Paid for ${m.count} spots. Pick your sale day and we start recruiting.`); }, 1100); }
+  else if (act === 'add-pay') { m.step = 'paying'; const total = quoteFor(m.count, model().balance, m.month).total; setTimeout(() => { m.step = 'invoiced'; S.stage = 'filling'; S.custom = { count: m.count, today: TODAY.ready, paid: false, total }; S.saleDay = null; S.route = 'camp'; render(); }, 1100); }
+  else if (act === 'demo-paid') { const count = S.custom ? S.custom.count : 50, total = S.custom ? S.custom.total : quoteFor(50, 0, true).total; S.stage = 'filling'; S.custom = { count, today: TODAY.ready, paid: true, total }; S.saleDay = null; S.route = 'camp'; S.modal = { type: 'add', step: 'day', count, day: defaultDay(TODAY.ready) }; render(); toast('Payment received. Pick your sale day and we start recruiting.'); return; }
   else if (act === 'day-open') S.modal = { type: 'add', step: 'day', fromCard: true, count: S.custom ? S.custom.count : 50, day: defaultDay(model().today) };
   else if (act === 'day') m.day = arg;
   else if (act === 'day-set') { S.saleDay = m.day; m.step = 'queued'; document.getElementById('toast').innerHTML = ''; }
