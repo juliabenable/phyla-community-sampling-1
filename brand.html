@@ -3151,7 +3151,14 @@ button, input { font-family: inherit; }
 .cs-btn-primary:hover { background: #664bd7; }
 .cs-btn-quiet { padding: 8px 14px; border: 1px solid #ececec; border-radius: 10px; background: #fff; color: #1a1a1a; font-size: 13px; font-weight: 500; cursor: pointer; }
 .cs-btn-quiet:hover { background: #f7f7f8; }
-.pg-home .bts-how--open ol { border-top: 0; }
+
+/* all done: the strip asks for the next round */
+.pg-camp .bts-strip--again { row-gap: 18px; }
+.pg-camp .cs-again { flex: 0 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 18px; border-top: 1px solid #ececec; }
+.pg-camp .cs-again > div { display: grid; gap: 2px; min-width: 0; }
+.pg-camp .cs-again b { font-size: 15px; line-height: 20px; font-weight: 600; color: #1a1a1a; }
+.pg-camp .cs-again span { font-size: 13px; line-height: 18px; color: #717171; }
+.pg-camp .cs-again .bts-primary { flex: none; margin-left: 0; }
 
 /* sale day card */
 .cs-sale { padding: 18px 20px; display: grid; gap: 16px; }
@@ -3200,6 +3207,10 @@ button, input { font-family: inherit; }
 .demo button[aria-pressed='true'] { background: #fff; color: #17171a; }
 .demo button[aria-pressed='true'] small { color: #77777f; }
 .demo i { width: 1px; height: 18px; margin: 0 4px; background: #3a3a40; }
+.demo button.next { background: #7a5cfa; color: #fff; font-weight: 600; animation: demo-next 1.8s ease-out infinite; }
+.demo button.next:hover { background: #8b70fb; }
+@keyframes demo-next { 0% { box-shadow: 0 0 0 0 rgba(122, 92, 250, 0.6); } 70%, 100% { box-shadow: 0 0 0 7px rgba(122, 92, 250, 0); } }
+@media (prefers-reduced-motion: reduce) { .demo button.next { animation: none; } }
 .notes { position: fixed; top: 0; right: 0; bottom: 0; z-index: 2400; width: min(400px, 100vw); padding: 22px 22px 90px; overflow-y: auto; background: #17171a; color: #e6e6ea; font-size: 13px; line-height: 19px; box-shadow: -16px 0 40px rgba(0, 0, 0, 0.25); box-sizing: border-box; }
 .notes[hidden] { display: none; }
 .notes h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; color: #fff; }
@@ -3217,8 +3228,11 @@ button, input { font-family: inherit; }
 @media (max-width: 760px) {
   .cs-sale__list { grid-template-columns: minmax(0, 1fr); }
   .cs-sale__top { align-items: flex-start; flex-wrap: wrap; }
-  .demo { left: 8px; right: 8px; transform: none; overflow-x: auto; border-radius: 16px; }
+  .pg-camp .cs-again { flex-direction: column; align-items: stretch; }
 }
+/* the demo bar: dates drop out before it gets cut off, then it scrolls */
+@media (max-width: 1400px) { .demo button small { display: none; } }
+@media (max-width: 1040px) { .demo { left: 8px; right: 8px; transform: none; overflow-x: auto; border-radius: 16px; } }
 </style>
 </head>
 <body>
@@ -3264,8 +3278,8 @@ const C = {
 };
 const MIN = 10, MAX = 500, STEP = 5, PREVIEW = 12, LEAD_DAYS = 3;   /* business days between the payment and the sale day */
 const HOLIDAYS = ['2026-12-25', '2027-01-01'];
-const TODAY = { ready: '2026-12-15', invoiced: '2026-12-15', filling: '2026-12-16', saleday: '2026-12-18', trying: '2026-12-22', reviews: '2026-12-31', done: '2027-01-08' };
-const STAGES = [['ready', 'Start'], ['invoiced', 'Invoice sent'], ['filling', 'Filling spots'], ['saleday', 'Sale day'], ['trying', 'Trying it'], ['reviews', 'Reviews coming in'], ['done', 'All done']];
+const TODAY = { ready: '2026-12-15', invoiced: '2026-12-15', pickday: '2026-12-15', filling: '2026-12-16', saleday: '2026-12-18', trying: '2026-12-22', reviews: '2026-12-31', done: '2027-01-08' };
+const STAGES = [['ready', 'Start'], ['invoiced', 'Invoice sent'], ['pickday', 'Pick sale day'], ['filling', 'Filling spots'], ['saleday', 'Sale day'], ['trying', 'Trying it'], ['reviews', 'Reviews coming in'], ['done', 'All done']];
 
 /* The invoice: product and tax at no markup, the fee, and the month's add-on on the first one. It's paid by bank transfer, so there is no card fee. */
 const quoteFor = (creators, balance = 0, month = false) => {
@@ -3339,7 +3353,7 @@ const orderShot = (p) => `<svg viewBox="0 0 360 520" xmlns="http://www.w3.org/20
   </svg>`;
 
 /* ---------- state ---------- */
-const S = { stage: 'ready', route: 'home', modal: null, sheet: null, light: null, custom: null, saleDay: '2026-12-18', couponLive: false, showAll: false, notes: false };
+const S = { stage: 'ready', route: 'home', modal: null, sheet: null, light: null, custom: null, saleDay: '2026-12-18', couponLive: false, showAll: false, notes: false, how: null };
 
 /* What the brand's API would answer at each moment of the campaign. */
 function model() {
@@ -3348,7 +3362,8 @@ function model() {
   if (st === 'ready') return M;
   const n = S.custom ? S.custom.count : 50;
   const unpaid = st === 'invoiced' || !!(S.custom && !S.custom.paid);   /* invoice sent, not paid yet: nothing starts */
-  const cfg = S.custom || st === 'invoiced' ? { filled: 0, ordered: 0, done: 0, credited: 0 }
+  const fresh = !!S.custom || st === 'invoiced' || st === 'pickday';   /* just bought: no spot is filled yet */
+  const cfg = fresh ? { filled: 0, ordered: 0, done: 0, credited: 0 }
     : { filling: { filled: 38, ordered: 0, done: 0, credited: 0 }, saleday: { filled: 50, ordered: 31, done: 0, credited: 0 }, trying: { filled: 46, ordered: 46, done: 0, credited: 4 }, reviews: { filled: 46, ordered: 46, done: 29, credited: 4 }, done: { filled: 43, ordered: 43, done: 43, credited: 7 } }[st];
   if (st === 'saleday' && !S.couponLive) cfg.ordered = 0;   /* nobody orders before the brand says the coupon is live */
   const people = P.slice(0, cfg.filled);
@@ -3360,9 +3375,9 @@ function model() {
   M.counts = { done: M.completed.length, feedback: M.feedback.length, in_flight: unpaid ? 0 : n - cfg.credited - cfg.done };
   M.state = unpaid ? 'unpaid' : M.counts.in_flight === 0 && cfg.done > 0 ? 'completed' : 'active';
   M.balance = cfg.credited * (C.unit_price_cents + C.unit_tax_cents + C.unit_fee_cents);
-  M.sold = S.custom || st === 'invoiced' ? 0 : { filling: 0, saleday: 31, trying: 46, reviews: 46, done: 46 }[st]; M.n = n;
+  M.sold = fresh ? 0 : { filling: 0, saleday: 31, trying: 46, reviews: 46, done: 46 }[st]; M.n = n;
   M.invoice = S.custom && S.custom.total ? S.custom.total : quoteFor(n, 0, true).total;
-  M.sale = unpaid ? 'unpaid' : !S.saleDay ? 'none' : st === 'filling' ? 'scheduled' : st === 'saleday' ? 'today' : st === 'trying' ? 'closed' : 'past';
+  M.sale = unpaid ? 'unpaid' : !S.saleDay ? 'none' : st === 'filling' || st === 'pickday' ? 'scheduled' : st === 'saleday' ? 'today' : st === 'trying' ? 'closed' : 'past';
   return M;
 }
 const PILLS = { ready: ['Ready for community members', 'ready'], active: ['Active', 'live'], completed: ['Completed', 'done'], unpaid: ['Waiting for payment', 'ready'] };
@@ -3419,7 +3434,7 @@ const homeView = (M) => {
       </div>
       <div class="bts-card bts-flight"><div class="bts-label"><span class="bts-emo" aria-hidden="true">✈️</span>In flight</div><div class="bts-big">${M.counts.in_flight}</div><p class="bts-sub">${flightNote(M.counts.in_flight, { hasCreators })}</p></div>
     </section>
-    ${howItWorks(false)}
+    ${howItWorks(S.how ?? !hasCreators)}
     <div class="bts-section-label"><h2>Your campaigns</h2><span class="bts-sub">1 campaign</span></div>
     <button type="button" class="bts-card bts-camp" data-act="camp" aria-label="Open ${C.name}">
       <span class="bts-camp__tiles"><span class="bts-tile">${AMZ}</span><span class="bts-tile bts-tile--product"><img src="${IMG.product}" alt=""></span></span>
@@ -3438,7 +3453,7 @@ const saleCard = (M) => {
   if (M.sale === 'unpaid') return `<section class="bts-card cs-sale"><div class="cs-sale__top"><span class="cs-cal cs-cal--doc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" /><path d="M9 8h6M9 12h6" /></svg></span><div class="cs-sale__text"><h2>Waiting for your payment</h2><p>We emailed you an invoice for ${money(M.invoice)} on ${day(b.added_on)}. You can pay it by ACH or wire transfer. Once it's paid, you pick your sale day and Katie's team starts recruiting.</p></div><span class="bts-pill bts-pill--ready"><span class="bts-dot"></span>Invoice sent</span></div>
     <div class="cs-sale__foot"><span>Didn't get it? <button type="button" class="cs-link" data-act="copy:invoice">Email ${C.contact.name}</button></span></div></section>`;
   if (M.sale === 'none') return `<section class="bts-card cs-sale"><div class="cs-sale__top"><span class="cs-cal" aria-hidden="true"><span>Day</span><b>?</b></span><div class="cs-sale__text"><h2>Pick your sale day</h2><p>Your invoice is paid. Pick the one day your 50% off coupon runs on Amazon. We start recruiting once it's set.</p></div><button type="button" class="cs-btn-primary" data-act="day-open">Pick your sale day</button></div></section>`;
-  if (M.sale === 'past') return `<section class="bts-card cs-sale cs-sale--past"><div class="cs-sale__top">${calTile(d)}<div class="cs-sale__text"><h2>Sale day was ${longDay(d)}</h2><p>${M.sold} of ${M.n} community members ordered that day.</p></div></div></section>`;
+  if (M.sale === 'past') return `<section class="bts-card cs-sale cs-sale--past"><div class="cs-sale__top">${calTile(d)}<div class="cs-sale__text"><h2>Sale day was ${longDay(d)}</h2><p>${M.sold} of ${M.n} community members ordered that day${M.state === 'completed' && b.filled < M.sold ? `, and ${b.filled} finished` : ''}.</p></div></div></section>`;
   if (M.sale === 'closed') return `<section class="bts-card cs-sale"><div class="cs-sale__top">${calTile(d)}<div class="cs-sale__text"><h2>Sale day was ${longDay(d)}</h2><p>${M.sold} of ${M.n} community members ordered. ${M.n - M.sold} didn't order in time and are credited back to your balance. You can turn your coupon off.</p></div><span class="bts-pill bts-pill--done">Closed</span></div></section>`;
   const list = `<ul class="cs-sale__list">
       <li><span class="cs-tick">${TICK}</span><span>50% off ${C.product_name}<small>They pay ${unit(C.unit_price_cents)} plus tax at checkout.</small></span></li>
@@ -3458,6 +3473,7 @@ const saleCard = (M) => {
 /* ---------- one campaign (BrandBuyTryShareCampaignPage) ---------- */
 const campView = (M) => {
   const [pillLabel, tone] = PILLS[M.state], b = M.batches[0], done = M.counts.done;
+  const again = M.state === 'completed';   /* everyone is done: the strip asks for the next round */
   const visible = S.showAll ? M.completed : M.completed.slice(0, PREVIEW);
   const fbSection = !M.feedback.length ? '' : `
     <section class="bts-card cs-fb"><div class="bts-section-head"><div><h2>Private feedback</h2><span class="bts-muted">${plural(M.feedback.length, 'community member')}</span></div></div>
@@ -3487,13 +3503,15 @@ const campView = (M) => {
     <div class="bts-head__top"><a class="bts-back" data-act="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" /></svg>Community Sampling</a></div>
     <div class="bts-id"><div class="bts-id__hero"><span class="bts-id__product"><img src="${IMG.product}" alt="${C.product_name}"></span><span class="bts-id__retailer" title="${C.retailer_name}">${AMZ}</span></div>
       <div class="bts-id__text"><div class="bts-title-row"><h1>${C.name}</h1><span class="bts-pill bts-pill--${tone}">${tone !== 'done' ? '<span class="bts-dot"></span>' : ''}${pillLabel}</span></div><p>${C.summary}</p></div></div>
-    <div class="bts-strip">
+    <div class="bts-strip${again ? ' bts-strip--again' : ''}">
       <div class="bts-strip__stat ${done ? '' : 'zero'}"><span class="bts-strip__num">${done}</span><span class="bts-strip__sub">${done === 1 ? 'verified purchase and review' : 'verified purchases and reviews'}</span></div>${M.counts.feedback ? `
       <span class="bts-strip__div" aria-hidden="true"></span>
       <div class="bts-strip__stat"><span class="bts-strip__num">${M.counts.feedback}</span><span class="bts-strip__sub">private feedback</span></div>` : ''}
-      <span class="bts-strip__div" aria-hidden="true"></span>
+      ${again ? `<div class="cs-again"><div><b>Ready for another sale day?</b><span>${M.balance > 0 ? `${money(M.balance)} comes off your next invoice: ${plural(b.credited, 'spot')} ${b.credited === 1 ? 'was' : 'were'} credited back.` : "You pick how many and the day. Katie's team does the recruiting."}</span></div>
+        <button type="button" class="bts-primary" data-act="add-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Add more community members</button></div>`
+      : `<span class="bts-strip__div" aria-hidden="true"></span>
       <div class="bts-strip__stat"><span class="bts-strip__num">${M.counts.in_flight}</span><span class="bts-strip__sub">${flightNote(M.counts.in_flight, { hasCreators: !!b, inCampaign: true })}</span></div>
-      <button type="button" class="bts-primary" data-act="add-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Add community members</button>
+      <button type="button" class="bts-primary" data-act="add-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Add community members</button>`}
     </div></header>
     <div class="bts-body">${body}</div></div>`;
 };
@@ -3600,7 +3618,7 @@ const sheetModal = (M) => {
 };
 
 /* ---------- prototype chrome ---------- */
-const demoBar = () => `<span>DEMO</span>${STAGES.map(([k, label]) => `<button type="button" data-stage="${k}" aria-pressed="${S.stage === k && !S.custom}">${label}<small>${day(TODAY[k])}</small></button>`).join('')}${S.stage === 'invoiced' || (S.custom && !S.custom.paid) ? '<i></i><button type="button" data-act="demo-paid">Mark invoice as paid</button>' : ''}`;
+const demoBar = () => `<span>DEMO</span>${STAGES.map(([k, label]) => `<button type="button" data-stage="${k}" aria-pressed="${S.stage === k && !S.custom}">${label}<small>${day(TODAY[k])}</small></button>`).join('')}${S.stage === 'invoiced' || (S.custom && !S.custom.paid) ? '<i></i><button type="button" class="next" data-act="demo-paid">Next: mark invoice as paid</button>' : ''}`;
 const q50 = quoteFor(50, 0, true);
 const notes = () => '';
 
@@ -3619,7 +3637,9 @@ function toast(text) { document.getElementById('toast').innerHTML = `<div class=
 
 document.addEventListener('click', (e) => {
   const stage = e.target.closest('[data-stage]');
-  if (stage) { Object.assign(S, { stage: stage.dataset.stage, custom: null, saleDay: '2026-12-18', modal: null, sheet: null, light: null, showAll: false, couponLive: false }); document.getElementById('toast').innerHTML = ''; render(); return; }
+  if (stage) { Object.assign(S, { stage: stage.dataset.stage, custom: null, saleDay: stage.dataset.stage === 'pickday' ? null : '2026-12-18', how: null, modal: null, sheet: null, light: null, showAll: false, couponLive: false }); document.getElementById('toast').innerHTML = ''; render(); return; }
+  const how = e.target.closest('.bts-how summary');
+  if (how) { S.how = !how.parentElement.open; return; }   /* the browser folds it; remember the choice for the next render */
   const el = e.target.closest('[data-act]'); if (!el) return;
   if (el.classList.contains('bts-lightbox') && e.target !== el) return;   /* a click inside the receipt keeps it open */
   const [act, arg] = el.dataset.act.split(/:(.*)/); const m = S.modal;
@@ -3639,7 +3659,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'add-confirm') m.step = 'confirm';
   else if (act === 'add-back') m.step = 'pick';
   else if (act === 'add-pay') { m.step = 'paying'; const total = quoteFor(m.count, model().balance, m.month).total; setTimeout(() => { m.step = 'invoiced'; S.stage = 'filling'; S.custom = { count: m.count, today: TODAY.ready, paid: false, total }; S.saleDay = null; S.route = 'camp'; render(); }, 1100); }
-  else if (act === 'demo-paid') { const count = S.custom ? S.custom.count : 50, total = S.custom ? S.custom.total : quoteFor(50, 0, true).total; S.stage = 'filling'; S.custom = { count, today: TODAY.ready, paid: true, total }; S.saleDay = null; S.route = 'camp'; S.modal = { type: 'add', step: 'day', count, day: defaultDay(TODAY.ready) }; render(); toast('Payment received. Pick your sale day and we start recruiting.'); return; }
+  else if (act === 'demo-paid') { const count = S.custom ? S.custom.count : 50; if (S.custom) { S.stage = 'filling'; S.custom = { ...S.custom, today: TODAY.pickday, paid: true }; } else S.stage = 'pickday'; S.saleDay = null; S.route = 'camp'; S.modal = { type: 'add', step: 'day', count, day: defaultDay(TODAY.pickday) }; render(); toast('Payment received. Pick your sale day and we start recruiting.'); return; }
   else if (act === 'day-open') S.modal = { type: 'add', step: 'day', fromCard: true, count: S.custom ? S.custom.count : 50, day: defaultDay(model().today) };
   else if (act === 'day') m.day = arg;
   else if (act === 'day-set') { S.saleDay = m.day; m.step = 'queued'; document.getElementById('toast').innerHTML = ''; }
@@ -3652,6 +3672,7 @@ document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if
 /* deep links for review: brand.html?stage=reviews&view=camp */
 const qs = new URLSearchParams(location.search);
 if (TODAY[qs.get('stage')]) S.stage = qs.get('stage');
+if (S.stage === 'pickday') S.saleDay = null;
 if (qs.get('view') === 'camp') S.route = 'camp';
 if (qs.get('live')) S.couponLive = true;
 render();
