@@ -3131,20 +3131,8 @@ button, input { font-family: inherit; }
 
 /* ===== new for Community Sampling (same tokens as the pages above) ===== */
 /* turned off: the offer */
-.cs-off { display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
-.cs-off__main { padding: 28px; display: grid; gap: 16px; align-content: start; }
-.cs-off__main h2 { margin: 0; font-size: 20px; font-weight: 600; }
-.cs-off__main > p { margin: -8px 0 0; max-width: 520px; font-size: 14px; line-height: 20px; color: #717171; }
-.cs-off__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14px; line-height: 20px; color: #1a1a1a; }
-.cs-off__list li { display: flex; gap: 10px; align-items: flex-start; }
-.cs-off__list small { display: block; font-size: 12px; line-height: 16px; color: #717171; }
 .cs-tick { width: 18px; height: 18px; flex: none; margin-top: 1px; display: grid; place-items: center; border-radius: 999px; background: #e8f7ef; color: #15803d; }
 .cs-tick svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.cs-off__side { display: grid; gap: 14px; align-content: center; padding: 28px; border-left: 1px solid #f0f0f0; background: #f9fafb; border-radius: 0 12px 12px 0; }
-.cs-price { display: flex; align-items: baseline; gap: 8px; }
-.cs-price b { font-size: 36px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
-.cs-price span { font-size: 14px; color: #717171; }
-.cs-off__side p { margin: 0; font-size: 13px; line-height: 19px; color: #717171; }
 .cs-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 16px; border: 0; border-radius: 10px; background: #7a5cfa; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
 .cs-btn-primary:hover { background: #664bd7; }
 .cs-btn-quiet { padding: 8px 14px; border: 1px solid #ececec; border-radius: 10px; background: #fff; color: #1a1a1a; font-size: 13px; font-weight: 500; cursor: pointer; }
@@ -3182,7 +3170,6 @@ button, input { font-family: inherit; }
 /* sale day picker inside Add creators */
 .m-add .cs-days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .m-add .cs-days .bts-choice b { font-size: 18px; }
-.m-add .cs-strike { color: #9a9a9a; text-decoration: line-through; }
 .m-add .cs-what { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: #f7f8fa; font-size: 13px; line-height: 19px; color: #3f3f46; }
 .m-add .cs-what svg { width: 16px; height: 16px; flex: none; margin-top: 1px; fill: none; stroke: #7a5cfa; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -3214,8 +3201,6 @@ button, input { font-family: inherit; }
 .notes .x { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border: 0; border-radius: 8px; background: #2a2a2f; color: #fff; font-size: 18px; cursor: pointer; }
 
 @media (max-width: 760px) {
-  .cs-off { grid-template-columns: minmax(0, 1fr); }
-  .cs-off__side { border-left: 0; border-top: 1px solid #f0f0f0; border-radius: 0 0 12px 12px; }
   .cs-sale__list { grid-template-columns: minmax(0, 1fr); }
   .cs-sale__top { align-items: flex-start; flex-wrap: wrap; }
   .demo { left: 8px; right: 8px; transform: none; overflow-x: auto; border-radius: 16px; }
@@ -3265,8 +3250,8 @@ const C = {
 };
 const MIN = 10, MAX = 500, STEP = 5, PREVIEW = 12, LEAD_DAYS = 3;   /* business days between the payment and the sale day */
 const HOLIDAYS = ['2026-12-25', '2027-01-01'];
-const TODAY = { off: '2026-12-15', ready: '2026-12-15', invoiced: '2026-12-15', filling: '2026-12-16', saleday: '2026-12-18', trying: '2026-12-22', reviews: '2026-12-31', done: '2027-01-08' };
-const STAGES = [['off', 'Off'], ['ready', 'Turned on'], ['invoiced', 'Invoice sent'], ['filling', 'Filling spots'], ['saleday', 'Sale day'], ['trying', 'Trying it'], ['reviews', 'Reviews coming in'], ['done', 'All done']];
+const TODAY = { ready: '2026-12-15', invoiced: '2026-12-15', filling: '2026-12-16', saleday: '2026-12-18', trying: '2026-12-22', reviews: '2026-12-31', done: '2027-01-08' };
+const STAGES = [['ready', 'Start'], ['invoiced', 'Invoice sent'], ['filling', 'Filling spots'], ['saleday', 'Sale day'], ['trying', 'Trying it'], ['reviews', 'Reviews coming in'], ['done', 'All done']];
 
 /* The invoice: product and tax at no markup, the fee, and the month's add-on on the first one. It's paid by bank transfer, so there is no card fee. */
 const quoteFor = (creators, balance = 0, month = false) => {
@@ -3335,13 +3320,13 @@ const orderShot = (p) => `<svg viewBox="0 0 360 520" xmlns="http://www.w3.org/20
   </svg>`;
 
 /* ---------- state ---------- */
-const S = { stage: 'off', route: 'home', modal: null, sheet: null, light: null, custom: null, saleDay: '2026-12-18', couponLive: false, showAll: false, notes: false };
+const S = { stage: 'ready', route: 'home', modal: null, sheet: null, light: null, custom: null, saleDay: '2026-12-18', couponLive: false, showAll: false, notes: false };
 
 /* What the brand's API would answer at each moment of the campaign. */
 function model() {
   const st = S.stage, today = S.custom ? S.custom.today : TODAY[st];
-  const M = { st, today, enabled: st !== 'off', state: 'ready', counts: { done: 0, in_flight: 0 }, batches: [], completed: [], balance: 0, sale: null, saleDay: S.saleDay };
-  if (st === 'off' || st === 'ready') return M;
+  const M = { st, today, state: 'ready', counts: { done: 0, in_flight: 0 }, batches: [], completed: [], balance: 0, sale: null, saleDay: S.saleDay };
+  if (st === 'ready') return M;
   const n = S.custom ? S.custom.count : 50;
   const unpaid = st === 'invoiced' || !!(S.custom && !S.custom.paid);   /* invoice sent, not paid yet: nothing starts */
   const cfg = S.custom || st === 'invoiced' ? { filled: 0, ordered: 0, done: 0, credited: 0 }
@@ -3399,20 +3384,6 @@ const howItWorks = (open) => `<details class="bts-card bts-how" ${open ? 'open' 
   </ol></details>`;
 const pageHeader = `<header class="bts-header"><h1>Community Sampling</h1><p>Get Benable community members to buy your product on Amazon on a day you pick. They try it and share an honest review. Benable handles everything end to end.</p></header>`;
 
-/* ---------- Community Sampling, turned off ---------- */
-const offView = () => `<div class="bts-page pg-home">${pageHeader}<div class="bts-body">
-  <section class="bts-card cs-off">
-    <div class="cs-off__main"><h2>Turn on Community Sampling</h2><p>An add-on to your Benable plan. Month to month, cancel anytime.</p>
-      <ul class="cs-off__list">
-        <li><span class="cs-tick">${TICK}</span><span>You pick how many community members and the sale day<small>Katie's team fills your spots and tells everyone the date.</small></span></li>
-        <li><span class="cs-tick">${TICK}</span><span>${unit(C.unit_fee_cents)} per community member who takes part<small>Your product is paid back to them at cost, with no markup.</small></span></li>
-        <li><span class="cs-tick">${TICK}</span><span>Credited back for anyone who doesn't finish<small>Usually 5 to 20%.</small></span></li>
-      </ul></div>
-    <div class="cs-off__side"><div class="cs-price"><b>${unit(C.sub_cents)}</b><span>per month</span></div><p>On your invoice each month.</p>
-      <button type="button" class="cs-btn-primary" data-act="sub-open">Turn on Community Sampling</button></div>
-  </section>
-  ${howItWorks(true)}
-</div></div>`;
 
 /* ---------- home (BrandBuyTryShareHomePage) ---------- */
 const homeView = (M) => {
@@ -3544,7 +3515,7 @@ const addModal = (M) => {
         <div class="bts-line bts-line--sub"><span><span>Est. sales tax <span class="bts-tip" tabindex="0" role="note">ⓘ<span class="bts-tip__box">Sales and local tax differ by state and city, so we check every receipt. Any difference goes to your balance and is settled on your next invoice.</span></span></span><small><span class="bts-num">${q.creators} × ${unit(C.unit_tax_cents)}</span></small></span><span>${money(q.tax)}</span></div>
         ${q.applied > 0 ? `<div class="bts-line bts-line--sub green"><span>Your balance<small>Credited back from past purchases</small></span><span>−${money(q.applied)}</span></div>` : ''}
         <div class="bts-line bts-line--head"><span>End-to-end management by Benable<small><span class="bts-num">${q.creators} × ${unit(C.unit_fee_cents)}</span> · Finding and vetting community members, sale day reminders, receipt and review checks, and payouts</small></span><span>${money(q.fee)}</span></div>
-        ${q.sub ? `<div class="bts-line bts-line--head"><span>Community Sampling, first month<small>Monthly add-on</small></span><span>${money(q.sub)}</span></div>` : ''}
+        ${q.sub ? `<div class="bts-line bts-line--head"><span>Community Sampling, first month<small>$350 per month add-on, cancel anytime</small></span><span>${money(q.sub)}</span></div>` : ''}
         <div class="bts-line bts-line--total"><span>Invoice total<small>All-in cost for ${plural(q.creators, 'community member')} to buy and try your product, coordinated end to end.</small></span><span>${money(q.total)}</span></div>
       </div>
       <button type="button" class="bts-primary" data-act="add-confirm">Create invoice</button>
@@ -3552,14 +3523,6 @@ const addModal = (M) => {
   return shell(`<div class="bts-add">${inner}</div>`, { scope: 'm-add' });
 };
 
-const subModal = () => shell(`<div class="bts-add"><div class="bts-add__head"><div><h2>Turn on Community Sampling</h2><p>An add-on to your Benable plan. Month to month, cancel anytime.</p></div>${X}</div>
-      <div class="bts-lines">
-        <div class="bts-line bts-line--head"><span>Community Sampling<small>Monthly add-on</small></span><span>${money(C.sub_cents)}</span></div>
-        <div class="bts-line"><span>Activation fee<small>Waived</small></span><span><span class="cs-strike">$500.00</span></span></div>
-        <div class="bts-line bts-line--total"><span>Per month<small>On your invoice each month, until you cancel. The first month goes on your first invoice.</small></span><span>${money(C.sub_cents)}</span></div>
-      </div>
-      <button type="button" class="bts-primary" data-act="sub-pay">Turn on Community Sampling</button>
-      <p class="bts-fine bts-center">Spots and paybacks are invoiced when you add community members.</p></div>`, { scope: 'm-add' });
 
 const briefModal = (M) => shell(`<div class="bts-brief">
   <div class="bts-brief__head"><div><h2 id="bts-brief-title">Brief</h2><p>What community members follow to buy, try and review</p></div>${X}</div>
@@ -3618,17 +3581,17 @@ function render() {
   const M = model();
   document.getElementById('sidebar').innerHTML = sidebar();
   const view = document.getElementById('view'), top = view.scrollTop, key = `${S.stage}:${S.route}`;
-  view.innerHTML = !M.enabled ? offView() : S.route === 'camp' ? campView(M) : homeView(M);
+  view.innerHTML = S.route === 'camp' ? campView(M) : homeView(M);
   view.scrollTop = view.dataset.key === key ? top : 0; view.dataset.key = key;
   const m = S.modal;
-  document.getElementById('modals').innerHTML = (S.sheet ? sheetModal(M) : '') + (!m ? '' : m.type === 'add' ? addModal(M) : m.type === 'sub' ? subModal() : m.type === 'brief' ? briefModal(M) : copyModal());
+  document.getElementById('modals').innerHTML = (S.sheet ? sheetModal(M) : '') + (!m ? '' : m.type === 'add' ? addModal(M) : m.type === 'brief' ? briefModal(M) : copyModal());
   document.getElementById('demo').innerHTML = demoBar();
 }
 function toast(text) { document.getElementById('toast').innerHTML = `<div class="cs-toast" role="status">${text}</div>`; }
 
 document.addEventListener('click', (e) => {
   const stage = e.target.closest('[data-stage]');
-  if (stage) { Object.assign(S, { stage: stage.dataset.stage, custom: null, saleDay: '2026-12-18', modal: null, sheet: null, light: null, showAll: false, couponLive: false }); if (S.stage === 'off') S.route = 'home'; document.getElementById('toast').innerHTML = ''; render(); return; }
+  if (stage) { Object.assign(S, { stage: stage.dataset.stage, custom: null, saleDay: '2026-12-18', modal: null, sheet: null, light: null, showAll: false, couponLive: false }); document.getElementById('toast').innerHTML = ''; render(); return; }
   const el = e.target.closest('[data-act]'); if (!el) return;
   if (el.classList.contains('bts-lightbox') && e.target !== el) return;   /* a click inside the receipt keeps it open */
   const [act, arg] = el.dataset.act.split(/:(.*)/); const m = S.modal;
@@ -3643,8 +3606,6 @@ document.addEventListener('click', (e) => {
   else if (act === 'person') { S.sheet = +arg; S.light = null; }
   else if (act === 'light') S.light = arg || null;
   else if (act === 'coupon') S.couponLive = true;
-  else if (act === 'sub-open') S.modal = { type: 'sub', step: 'confirm' };
-  else if (act === 'sub-pay') { S.modal = null; S.stage = 'ready'; S.route = 'home'; render(); toast('Community Sampling is on. Add community members to your first campaign.'); return; }
   else if (act === 'add-open') { document.getElementById('toast').innerHTML = ''; S.modal = { type: 'add', step: 'pick', count: 50, note: '', month: !model().batches.length, day: defaultDay(model().today) }; }
   else if (act === 'count') { m.count = Math.max(MIN, Math.min(MAX, +arg)); m.note = ''; }
   else if (act === 'add-confirm') m.step = 'confirm';
@@ -3663,7 +3624,7 @@ document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if
 /* deep links for review: brand.html?stage=reviews&view=camp */
 const qs = new URLSearchParams(location.search);
 if (TODAY[qs.get('stage')]) S.stage = qs.get('stage');
-if (qs.get('view') === 'camp' && S.stage !== 'off') S.route = 'camp';
+if (qs.get('view') === 'camp') S.route = 'camp';
 if (qs.get('live')) S.couponLive = true;
 render();
 </script>
