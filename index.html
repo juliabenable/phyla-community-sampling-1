@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Community Sampling · prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --text: #1a1a1a; --medium: #717171; --line: #ebebeb; --purple: #7a5cfa; --bg: #f7f8fa; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, -apple-system, 'Segoe UI', sans-serif; color: var(--text); background: var(--bg); font-size: 14px; line-height: 21px; -webkit-font-smoothing: antialiased; }
+  main { max-width: 860px; margin: 0 auto; padding: 56px 24px 72px; }
+  h1 { margin: 0 0 6px; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
+  .lead { margin: 0 0 32px; max-width: 580px; color: var(--medium); font-size: 15px; line-height: 22px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .card { display: flex; flex-direction: column; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+  .card h2 { margin: 0 0 4px; font-size: 17px; line-height: 24px; font-weight: 600; }
+  .card p { margin: 0 0 16px; color: var(--medium); }
+  .open { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; height: 40px; padding: 0 18px; border-radius: 10px; background: var(--purple); color: #fff; font-weight: 600; text-decoration: none; }
+  .open:hover { background: #6a4be8; }
+  .open:focus-visible, li a:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+  h3 { margin: 24px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--medium); }
+  ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  li a { display: flex; justify-content: space-between; gap: 12px; margin: 0 -10px; padding: 7px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
+  li a:hover { background: var(--bg); }
+  li a span { flex: none; color: var(--medium); }
+  footer { margin-top: 28px; max-width: 580px; color: var(--medium); font-size: 12px; line-height: 18px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } main { padding-top: 32px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Community Sampling</h1>
+  <p class="lead">Clickable prototype for Phyla Acne Phage Serum on Amazon: what the brand sees in the Brand Portal, and what a Benable community member sees in the app.</p>
+  <div class="grid">
+    <section class="card">
+      <h2>Brand Portal</h2>
+      <p>Turn it on, add community members, pick the sale day, then follow purchases and reviews.</p>
+      <a class="open" href="brand.html">Open the brand side</a>
+      <h3>Jump to a moment</h3>
+      <ul>
+        <li><a href="brand.html?stage=off">Off<span>Dec 15</span></a></li>
+        <li><a href="brand.html?stage=ready&amp;view=camp">Turned on<span>Dec 15</span></a></li>
+        <li><a href="brand.html?stage=filling&amp;view=camp">Filling spots<span>Dec 16</span></a></li>
+        <li><a href="brand.html?stage=saleday&amp;view=camp">Sale day, before the coupon is live<span>Dec 18</span></a></li>
+        <li><a href="brand.html?stage=saleday&amp;view=camp&amp;live=1">Sale day, orders coming in<span>Dec 18</span></a></li>
+        <li><a href="brand.html?stage=trying&amp;view=camp">Trying it<span>Dec 22</span></a></li>
+        <li><a href="brand.html?stage=reviews&amp;view=camp">Reviews coming in<span>Dec 31</span></a></li>
+        <li><a href="brand.html?stage=done&amp;view=camp">All done<span>Jan 8</span></a></li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Member flow</h2>
+      <p>The offer in the app, sale day, the receipt, the review and the payback, on a phone.</p>
+      <a class="open" href="creator.html">Open the member side</a>
+      <h3>Jump to a moment</h3>
+      <ul>
+        <li><a href="creator.html?moment=pre">Before sale day<span>Dec 16</span></a></li>
+        <li><a href="creator.html?moment=sale">Sale day<span>Dec 18</span></a></li>
+        <li><a href="creator.html?moment=wait">Ordered, on its way</a></li>
+        <li><a href="creator.html?moment=try">Arrived, trying it<span>Dec 21</span></a></li>
+        <li><a href="creator.html?moment=review">Review window open<span>Dec 26</span></a></li>
+        <li><a href="creator.html?moment=sub">Posted, waiting on Amazon</a></li>
+        <li><a href="creator.html?moment=in">Review in</a></li>
+        <li><a href="creator.html?moment=missed">Missed the sale day</a></li>
+      </ul>
+    </section>
+  </div>
+  <footer>Prototype with sample data. On the brand side, the dark bar at the bottom moves through the campaign. On the member side, use the list on the left.</footer>
+</main>
+</body>
+</html>
