@@ -16,4 +16,4 @@ Static, self-contained HTML prototypes with sample data (no framework). Styles a
 Deep links:
 
 - `brand.html?stage=ready|invoiced|pickday|filling|saleday|trying|reviews|done&view=camp` (on sale day, add `&live=1` for the moment after the coupon is confirmed)
-- `creator.html?moment=pre|sale|wait|try|review|fb|in|missed`
+- `creator.html?moment=pre|sale|wait|try|review|fb|in|paid|missed|none`
