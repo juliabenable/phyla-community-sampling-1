@@ -584,6 +584,13 @@ p { margin: 0; }
 .remind b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text-2); }
 .remind small { font-size: 13px; line-height: 18px; color: var(--medium); }
 .nb { white-space: nowrap; }
+/* outside the phone: switches between two versions of one screen. It floats, so the phone stays where it is. */
+.stage { position: relative; }
+.pick { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 14px; border: 1px solid #dcdce0; border-radius: 999px; background: #f6f6f8; font-size: 12px; line-height: 16px; color: #555; white-space: nowrap; }
+.pick:empty { display: none; }
+.pick span { margin-right: 8px; }
+.pick .dopt { width: auto; min-width: 30px; padding: 5px 10px; border-radius: 999px; text-align: center; }
+@media (max-width: 760px) { .pick { display: none; } }
 /* the quick check: the two statements are read, not ticked */
 .ag--st .ag-row { grid-template-columns: 24px 1fr; }
 .ag--st .ag-row + .ag-row { box-shadow: none; border-top: .5px solid #c6c6c6; }
@@ -824,7 +831,7 @@ p { margin: 0; }
     <div id="rail"></div><div class="demo" id="demo"></div>
     <div class="links"><a href="brand.html">Brand Portal side →</a></div>
   </aside>
-  <main class="stage"><div class="device" id="device"></div></main>
+  <main class="stage"><div class="pick" id="pick" role="group" aria-label="Two versions of the quick check"></div><div class="device" id="device"></div></main>
 </div>
 
 <script>
@@ -920,7 +927,7 @@ const GUIDE = [
 
 /* ---------- state ---------- */
 /* D.when: where the calendar is (pre = before sale day, sale = sale day, try = on its way or just arrived, review = review window open). */
-const D = { when: 'pre', who: 'new' };
+const D = { when: 'pre', who: 'new', qc: 'ticks' };   /* qc: the quick check as a tick per statement then Next, or as one Yes or No */
 const TODAY = { pre: '2026-12-16', sale: '2026-12-18', try: '2026-12-21', review: '2026-12-26' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const dt = (iso) => new Date(`${iso}T12:00:00`);
@@ -1093,10 +1100,16 @@ const SCREENS = [
 const ARR_BASE = '2026-12-21', ARR_FROM = '2026-12-19';   /* the demo's delivery day; the first day it can arrive, the day after the sale day */
 const SHEETS = {
   join: () => `<div class="sh-h sh-h--row"><div><h2>Your agreement</h2><p>Tap each one to agree.</p></div><span class="sh-n">${S.join.filter(Boolean).length}/${S.join.length}</span></div>${cks(JOIN(), S.join, 'join')}<div class="sh-f"><button class="cta full" data-act="joined" ${S.join.every(Boolean) ? '' : 'disabled'}>Join</button><button class="quiet-link" data-act="notforme">This isn't for me</button></div>`,
-  elig: () => `<div class="sh-h"><h2>Quick check</h2><p>Are both of these true for you?</p></div><div class="ag ag--st">${ELIG().map(([ic, t, d]) => `<div class="ag-row">${ic}<span class="ag-t"><b>${t}</b><span>${d}</span></span></div>`).join('')}</div><div class="yn"><button data-act="elig:no">No</button><button data-act="elig:ok">Yes</button></div>`,
-  noelig: () => `<div class="sh-h"><h2>This one isn't open to you</h2><p>This offer needs both Amazon Prime and $50 spent on Amazon in the last 12 months.</p></div>
+  elig: () => D.qc === 'yn'
+    ? `<div class="sh-h"><h2>Quick check</h2><p>Are both of these true for you?</p></div><div class="ag ag--st">${ELIG().map(([ic, t, d]) => `<div class="ag-row">${ic}<span class="ag-t"><b>${t}</b><span>${d}</span></span></div>`).join('')}</div><div class="yn"><button data-act="elig:no">No</button><button data-act="elig:ok">Yes</button></div>`
+    : `<div class="sh-h"><h2>Quick check</h2><p>Tap each one that's true for you.</p></div>${cks(ELIG(), S.chk, 'chk')}<div class="sh-f"><button class="cta full" data-act="elig:next">Next</button></div>`,
+  noelig: () => { const gone = S.elig === 'no', noPrime = !S.chk[0], no50 = !S.chk[1];
+    const why = D.qc === 'yn' || gone || (noPrime && no50) ? 'This offer needs both Amazon Prime and $50 spent on Amazon in the last 12 months.'
+      : noPrime ? "Without Prime, Amazon may charge shipping on an order this small. We don't pay that back, so it wouldn't be free."
+      : 'Amazon only lets accounts that have spent $50 in the last 12 months post a review, and this offer needs one.';
+    return `<div class="sh-h"><h2>This one isn't open to you</h2><p>${why}</p></div>
     <p class="sh-note">We'll let you know when another offer comes up.</p>
-    <div class="sh-f"><button class="cta full" data-sheet="">Got it</button></div>`,
+    <div class="sh-f">${gone ? '<button class="cta full" data-sheet="">Got it</button>' : '<button class="cta full" data-act="elig:gone">Got it</button><button class="quiet-link" data-act="elig:back">Go back</button>'}</div>`; },
   how: () => `<div class="sh-h"><h2>How it works</h2></div><div class="hiw">${how()}</div><div class="sh-f"><button class="cta full" data-sheet="">Got it</button></div>`,
   howto: () => { const [t, d, pic] = GUIDE[S.ht], last = S.ht === GUIDE.length - 1;
     return `<div class="gd-h"><div><small>Step ${S.ht + 1} of ${GUIDE.length}</small><h2>${t}</h2></div><button class="gd-x" data-sheet="" aria-label="Close"><img src="data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiB2aWV3Qm94PSIwIDAgMTYgMTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJJY29ucyAxNnB4L0Nsb3NlICAiPgo8cGF0aCBpZD0iVW5pb24iIGQ9Ik0xMy45OTk1IDMuMDYxMkw5LjA2MDAzIDcuOTk5NjhMMTMuOTk5NSAxMi45MzgyTDEyLjkzODkgMTMuOTk4N0w3Ljk5OTQ5IDkuMDU5MjVMMy4wNjEwMSAxMy45OTg3TDIuMDAwNDYgMTIuOTM4Mkw2LjkzODk0IDcuOTk5NjhMMi4wMDA0NiAzLjA2MTJMMy4wNjEwMSAyLjAwMDY2TDcuOTk5NDkgNi45MzkxM0wxMi45Mzg5IDIuMDAwNjZMMTMuOTk5NSAzLjA2MTJaIiBmaWxsPSIjMUMxQzFDIi8+CjwvZz4KPC9zdmc+Cg==" width="12" height="12" alt=""></button></div>
@@ -1123,6 +1136,7 @@ function render() {
   document.getElementById('rail').innerHTML = ORDER.map((i, k) => { const [n, isNew] = NAMES[i]; return `<button class="s" data-jump="${i}" aria-current="${S.s === i}"><span>${k + 1}</span>${n}${isNew ? '<em>new</em>' : ''}</button>`; }).join('');
   const dg = (k, opts) => opts.map(([v, t]) => `<button class="dopt" data-demo="${k}:${v}" aria-pressed="${D[k] === v}">${t}</button>`).join('');
   document.getElementById('demo').innerHTML = `<h2>Jump to a moment</h2>${[['new', 'New offer'], ['pre', 'Before sale day · Dec 16'], ['sale', 'Sale day · Dec 18'], ['wait', 'Ordered, on its way'], ['try', 'Arrived, trying it · Dec 21'], ['review', 'Review window open · Dec 26'], ['fb', 'Rated it 4 stars'], ['in', 'Review in'], ['paid', 'Done, money on its way'], ['missed', 'Missed the sale day'], ['none', 'Not eligible, no offers']].map(([v, t]) => `<button class="dopt" data-moment="${v}">${t}</button>`).join('')}<h2>Payout method</h2>${dg('who', [['new', 'Asked on claim'], ['saved', 'Already has PayPal saved']])}`;
+  document.getElementById('pick').innerHTML = S.s === 12 || (S.s === 1 && S.sheet === 'noelig') ? `<span>Quick check</span>${dg('qc', [['ticks', 'A tick each, then Next'], ['yn', 'One Yes or No']])}` : '';
 }
 const joined = () => { S.join = [1, 1, 1]; S.prime = 'yes'; S.elig = 'yes'; S.chk = [1, 1]; S.sms = 1; };
 /* after Join and the phone number page: on to the page that says when the sale day is */
@@ -1142,7 +1156,7 @@ function moment(v) {
 
 document.addEventListener('click', (e) => {
   const q = (s) => e.target.closest(s); let el;
-  if ((el = q('[data-demo]'))) { const [k, v] = el.dataset.demo.split(':'); D[k] = v; if (k === 'who') S.pay = v === 'saved' ? { ...DEMOPAY } : null; render(); return; }
+  if ((el = q('[data-demo]'))) { const [k, v] = el.dataset.demo.split(':'); D[k] = v; if (k === 'who') S.pay = v === 'saved' ? { ...DEMOPAY } : null; if (k === 'qc') { S.chk = [0, 0]; S.sheet = null; S.s = 12; } render(); return; }
   if ((el = q('[data-moment]'))) { moment(el.dataset.moment); render(); return; }
   if ((el = q('[data-jump]'))) { const n = +el.dataset.jump; S = fresh();
     if (n <= 2 || n >= 11) D.when = 'pre';
@@ -1164,6 +1178,9 @@ document.addEventListener('click', (e) => {
     if (a === 'joined') { if (!S.join.every(Boolean)) return; S.sheet = null; if (S.sms) youreIn(); else { S.s = 15; S.ph = fmtPhone(S.phone); S.smsOk = 0; } }   /* the phone number page comes right after Join, unless they already agreed to texts */
     else if (a === 'imin') S.s = S.prime === 'yes' && S.elig === 'yes' ? 2 : 12;
     else if (a === 'elig:ok') { S.chk = [1, 1]; S.prime = 'yes'; S.elig = 'yes'; S.s = 2; }
+    else if (a === 'elig:next') { if (S.chk.every(Boolean)) { S.prime = 'yes'; S.elig = 'yes'; S.s = 2; } else { S.s = 1; S.sheet = 'noelig'; } }   /* not both: say why first, the offer only goes on "Got it" */
+    else if (a === 'elig:gone') { S.elig = 'no'; S.s = 0; S.sheet = null; }
+    else if (a === 'elig:back') { S.sheet = null; S.s = 12; }
     else if (a === 'elig:no') { S.elig = 'no'; S.s = 0; S.sheet = 'noelig'; }   /* the offer is gone for them: they land on the list, with nothing to go back to */
     else if (a === 'notforme') { S.sheet = null; S.s = 0; }
     else if (a.startsWith('rate:')) S.rate = +a.slice(5);
@@ -1190,6 +1207,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => { if (e.target.dataset.vp !== undefined) { S.ph = e.target.value; const ok = vpDigits().length === 10; if (ok && S.ph !== fmtPhone(S.ph)) { S.ph = fmtPhone(S.ph); e.target.value = S.ph; } const b = document.getElementById('vpgo'); if (b) b.disabled = !(ok && S.smsOk); const er = document.getElementById('vperr'); if (er) er.hidden = !S.ph || ok; e.target.classList.toggle('err', !!S.ph && !ok); return; } if (e.target.dataset.fb !== undefined) { S.fb = e.target.value; const b = document.getElementById('fbsend'); if (b) b.disabled = !S.fb.trim(); return; } if (e.target.dataset.pf && S.pf) { S.pf[e.target.dataset.pf] = e.target.value; document.getElementById('pfsave').disabled = !pfOk(); document.getElementById('pferr').textContent = pfErr(); } });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (S.sheet || S.s === 2 || S.s === 12)) { if (S.s === 2 || S.s === 12) S.s = 1; S.sheet = null; render(); } });
 const qs = new URLSearchParams(location.search);
+if (['ticks', 'yn'].includes(qs.get('qc'))) D.qc = qs.get('qc');
 if (qs.get('moment')) moment(qs.get('moment'));
 render();
 </script>
