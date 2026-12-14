@@ -3132,7 +3132,6 @@ button, input { font-family: inherit; }
 .pg-camp .bts-spot--fb { cursor: pointer; }
 .pg-camp .bts-spot--fb:hover img, .pg-camp .bts-spot--fb:hover > span:first-child { outline: 2px solid #b9b9b9; outline-offset: 1px; }
 .pg-camp .bts-spot__fb { position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 999px; background: #8a8f98; box-sizing: border-box; }
-.pg-camp .bts-spot__fb svg { width: 8px; height: 8px; fill: #fff; }
 .pg-camp .bts-legend i.fb { background: #8a8f98; }
 .pg-camp button.bts-strip__stat { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .pg-camp button.bts-strip__stat .bts-strip__sub { text-decoration: underline; text-decoration-color: #c9c9c9; text-underline-offset: 3px; }
@@ -3423,8 +3422,8 @@ const sidebar = () => `<div class="sidebar-shell">
 /* ---------- shared pieces ---------- */
 const avatar = (p) => (p.avatar ? `<img src="${p.avatar}" alt="">` : initials(p.name));
 const thumb = (p, size = 'sm', tag = true) => `<span class="bts-thumb bts-thumb--${size}">${reviewShot(p)}${tag ? '<span class="bts-thumb__tag">Review</span>' : ''}</span>`;
-/* private feedback: a grey round badge with a small speech bubble in it */
-const FB_BADGE = '<span class="bts-spot__fb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H10l-4 4v-4H5z" /></svg></span>';
+/* private feedback: a plain grey round badge, nothing in it */
+const FB_BADGE = '<span class="bts-spot__fb"></span>';
 const fbStars = (n) => `<span class="cs-fb__stars" role="img" aria-label="${n} out of 5 stars">${[1, 2, 3, 4, 5].map((k) => `<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="${STAR}" fill="${k <= n ? '#de7921' : '#fff'}" stroke="#de7921" stroke-width="1.4"/></svg>`).join('')}</span>`;
 const howItWorks = (open) => `<details class="bts-card bts-how" ${open ? 'open' : ''}>
   <summary><span class="bts-how__title">How it works</span><span class="bts-sub">What happens when you add community members</span><svg class="bts-how__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></summary>
