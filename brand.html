@@ -3131,8 +3131,9 @@ button, input { font-family: inherit; }
 .pg-camp .bts-spot--fb img, .pg-camp .bts-spot--fb > span:first-child { opacity: .75; }
 .pg-camp .bts-spot--fb { cursor: pointer; }
 .pg-camp .bts-spot--fb:hover img, .pg-camp .bts-spot--fb:hover > span:first-child { outline: 2px solid #b9b9b9; outline-offset: 1px; }
-.pg-camp .bts-spot__fb { position: absolute; right: -4px; bottom: -5px; width: 18px; height: 18px; fill: #8a8f98; stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
-.pg-camp .bts-legend .cs-fbi { width: 15px; height: 15px; fill: #8a8f98; }
+.pg-camp .bts-spot__fb { position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 999px; background: #8a8f98; box-sizing: border-box; }
+.pg-camp .bts-spot__fb svg { width: 8px; height: 8px; fill: #fff; }
+.pg-camp .bts-legend i.fb { background: #8a8f98; }
 .pg-camp button.bts-strip__stat { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .pg-camp button.bts-strip__stat .bts-strip__sub { text-decoration: underline; text-decoration-color: #c9c9c9; text-underline-offset: 3px; }
 .pg-camp button.bts-strip__stat:hover .bts-strip__sub { color: #1a1a1a; text-decoration-color: #1a1a1a; }
@@ -3422,8 +3423,8 @@ const sidebar = () => `<div class="sidebar-shell">
 /* ---------- shared pieces ---------- */
 const avatar = (p) => (p.avatar ? `<img src="${p.avatar}" alt="">` : initials(p.name));
 const thumb = (p, size = 'sm', tag = true) => `<span class="bts-thumb bts-thumb--${size}">${reviewShot(p)}${tag ? '<span class="bts-thumb__tag">Review</span>' : ''}</span>`;
-/* private feedback: a plain speech bubble */
-const fbIcon = (cls) => `<svg class="${cls}" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 2.5h9A2.5 2.5 0 0 1 16 5v5a2.5 2.5 0 0 1-2.5 2.5H9l-3.5 3v-3h-1A2.5 2.5 0 0 1 2 10V5a2.5 2.5 0 0 1 2.5-2.5Z"/></svg>`;
+/* private feedback: a grey round badge with a small speech bubble in it */
+const FB_BADGE = '<span class="bts-spot__fb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H10l-4 4v-4H5z" /></svg></span>';
 const fbStars = (n) => `<span class="cs-fb__stars" role="img" aria-label="${n} out of 5 stars">${[1, 2, 3, 4, 5].map((k) => `<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="${STAR}" fill="${k <= n ? '#de7921' : '#fff'}" stroke="#de7921" stroke-width="1.4"/></svg>`).join('')}</span>`;
 const howItWorks = (open) => `<details class="bts-card bts-how" ${open ? 'open' : ''}>
   <summary><span class="bts-how__title">How it works</span><span class="bts-sub">What happens when you add community members</span><svg class="bts-how__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></summary>
@@ -3499,11 +3500,11 @@ const campView = (M) => {
       <div class="bts-batch-head"><span class="bts-batch-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-6 6.5-6s5.9 2.4 6.5 6" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3.2 2.8 3.5 6" /></svg>Added ${day(b.added_on)} · ${plural(b.creators_count, 'community member')}${b.credited ? ` · ${b.credited} credited back` : ''}</span>
         <span class="bts-funnel"><b>${b.filled}</b>/${b.creators_count - b.credited} spots filled <i>›</i>${b.ordered ? ` <b>${b.ordered}</b> ordered <i>›</i>` : ''} <b>${M.counts.done}</b> verified purchases and reviews${M.counts.feedback ? ` <i>›</i> <b>${M.counts.feedback}</b> private feedback` : ''}</span></div>
       <div class="bts-spots">${b.spots.map((s) => s.state === 'done' ? `<button type="button" class="bts-spot bts-spot--done" title="${esc(s.p.name)}: verified purchase and review" data-act="person:${s.p.id}">${s.p.avatar ? avatar(s.p) : `<span>${initials(s.p.name)}</span>`}<span class="bts-spot__ok">${TICK}</span></button>`
-        : s.state === 'fb' ? `<button type="button" class="bts-spot bts-spot--fb" title="${esc(s.p.name)}: private feedback" data-act="person:${s.p.id}">${s.p.avatar ? avatar(s.p) : `<span>${initials(s.p.name)}</span>`}${fbIcon('bts-spot__fb')}</button>`
+        : s.state === 'fb' ? `<button type="button" class="bts-spot bts-spot--fb" title="${esc(s.p.name)}: private feedback" data-act="person:${s.p.id}">${s.p.avatar ? avatar(s.p) : `<span>${initials(s.p.name)}</span>`}${FB_BADGE}</button>`
         : s.state === 'flight' ? `<span class="bts-spot bts-spot--flight" title="${esc(s.p.name)}: in flight">${s.p.avatar ? avatar(s.p) : `<span>${initials(s.p.name)}</span>`}<span class="bts-spot__dot"></span></span>`
         : `<span class="bts-spot bts-spot--open" title="${M.saleDay ? `Open spot: we're recruiting someone` : `Open spot: recruiting starts once your sale day is set`}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" /><path d="M5 20c.8-4 3.6-6.4 7-6.4s6.2 2.4 7 6.4Z" /></svg></span>`).join('')}</div>
     </div></div>
-    <div class="bts-legend"><span><i class="ok">${TICK}</i>Done</span>${M.counts.feedback ? `<span>${fbIcon('cs-fbi')}Private feedback</span>` : ''}<span><i class="fl"></i>In flight</span><span><i class="open"></i>Open spot</span></div></section>
+    <div class="bts-legend"><span><i class="ok">${TICK}</i>Done</span>${M.counts.feedback ? '<span><i class="fb"></i>Private feedback</span>' : ''}<span><i class="fl"></i>In flight</span><span><i class="open"></i>Open spot</span></div></section>
     <section class="bts-card bts-completed"><div class="bts-section-head"><div><h2>Completed purchases &amp; reviews</h2><span class="bts-muted">${M.completed.length} complete</span></div>${M.completed.length ? '<span class="bts-muted">Newest first</span>' : ''}</div>
       ${M.completed.length ? `<div class="bts-vps">${visible.map((p) => `<button type="button" class="bts-vp" data-act="person:${p.id}" aria-label="Open ${esc(p.name)}’s purchase and review">
           <span class="bts-vp__main"><span class="bts-creator"><span class="bts-avatar">${avatar(p)}</span><span class="bts-creator__text"><b>${esc(p.name)}</b></span></span>
