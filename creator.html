@@ -584,6 +584,9 @@ p { margin: 0; }
 .remind b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text-2); }
 .remind small { font-size: 13px; line-height: 18px; color: var(--medium); font-variant-numeric: tabular-nums; }
 .nb { white-space: nowrap; }
+/* the quick check: the two statements are read, not ticked */
+.ag--st .ag-row { grid-template-columns: 24px 1fr; }
+.ag--st + .yn { margin: 18px 0 16px; }
 /* one more screen in the list: tighter rows, so the phone (centred against this list) stays where it was */
 .rail button.s { padding-top: 6px; padding-bottom: 6px; }
 /* a line to write to us, at the bottom of the page */
@@ -842,7 +845,7 @@ const JOIN = () => [
   [img24('data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJGcmFtZSI+CjxwYXRoIGlkPSJWZWN0b3IiIGQ9Ik05LjE4NDE1IDYuODM5NjZIMTQuODEzNkMxNC44MTM2IDUuMjg1MTMgMTMuNTUzNSA0LjAyNDkzIDExLjk5ODkgNC4wMjQ5M0MxMC40NDQzIDQuMDI0OTMgOS4xODQxNSA1LjI4NTEzIDkuMTg0MTUgNi44Mzk2NlpNNy4zMDc2NiA2LjgzOTY2QzcuMzA3NjYgNC4yNDg3NyA5LjQwOCAyLjE0ODQ0IDExLjk5ODkgMi4xNDg0NEMxNC41ODk4IDIuMTQ4NDQgMTYuNjkwMSA0LjI0ODc3IDE2LjY5MDEgNi44Mzk2NkgxOS41MDQ4QzIwLjAyMyA2LjgzOTY2IDIwLjQ0MzEgNy4yNTk3MyAyMC40NDMxIDcuNzc3OVYyMC45MTMzQzIwLjQ0MzEgMjEuNDMxNSAyMC4wMjMgMjEuODUxNiAxOS41MDQ4IDIxLjg1MTZINC40OTI5M0MzLjk3NDc2IDIxLjg1MTYgMy41NTQ2OSAyMS40MzE1IDMuNTU0NjkgMjAuOTEzM1Y3Ljc3NzlDMy41NTQ2OSA3LjI1OTczIDMuOTc0NzYgNi44Mzk2NiA0LjQ5MjkzIDYuODM5NjZINy4zMDc2NlpNNS40MzExOCA4LjcxNjE1VjE5Ljk3NTFIMTguNTY2NlY4LjcxNjE1SDUuNDMxMThaTTkuMTg0MTUgMTAuNTkyNkM5LjE4NDE1IDEyLjE0NzIgMTAuNDQ0MyAxMy40MDc0IDExLjk5ODkgMTMuNDA3NEMxMy41NTM1IDEzLjQwNzQgMTQuODEzNiAxMi4xNDcyIDE0LjgxMzYgMTAuNTkyNkgxNi42OTAxQzE2LjY5MDEgMTMuMTgzNSAxNC41ODk4IDE1LjI4MzkgMTEuOTk4OSAxNS4yODM5QzkuNDA4IDE1LjI4MzkgNy4zMDc2NiAxMy4xODM1IDcuMzA3NjYgMTAuNTkyNkg5LjE4NDE1WiIgZmlsbD0iIzcxNzE3MSIvPgo8L2c+Cjwvc3ZnPgo='), "I'll order it on Amazon on Friday, Dec 18", 'With the 50% off coupon. It only works that day.'],
   [img24('data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJGcmFtZSI+CjxwYXRoIGlkPSJWZWN0b3IiIGQ9Ik0xMiAyLjIyMjIyTDE5LjMwMzkgMy44NDUzMkMxOS43MTA3IDMuOTM1NyAyMCA0LjI5NjQyIDIwIDQuNzEzMDRWMTMuNTkwMUMyMCAxNS4zNzMzIDE5LjEwODggMTcuMDM4NiAxNy42MjUxIDE4LjAyNzdMMTIgMjEuNzc3OEw2LjM3NDkzIDE4LjAyNzdDNC44OTEyMSAxNy4wMzg2IDQgMTUuMzczMyA0IDEzLjU5MDFWNC43MTMwNEM0IDQuMjk2NDIgNC4yODkzNiAzLjkzNTcgNC42OTYwNiAzLjg0NTMyTDEyIDIuMjIyMjJaTTEyIDQuMDQzMzdMNS43Nzc3OCA1LjQyNjA4VjEzLjU5MDFDNS43Nzc3OCAxNC43Nzg5IDYuMzcxOTEgMTUuODg5MSA3LjM2MTA3IDE2LjU0ODVMMTIgMTkuNjQxMkwxNi42Mzg5IDE2LjU0ODVDMTcuNjI4MSAxNS44ODkxIDE4LjIyMjIgMTQuNzc4OSAxOC4yMjIyIDEzLjU5MDFWNS40MjYwOEwxMiA0LjA0MzM3Wk0xNS45NTc3IDguNjQxNjNMMTcuMjE0OCA5Ljg5ODdMMTEuNTU3OSAxNS41NTU2TDcuNzg2NjYgMTEuNzg0NEw5LjA0Mzc0IDEwLjUyNzJMMTEuNTU3MiAxMy4wNDA4TDE1Ljk1NzcgOC42NDE2M1oiIGZpbGw9IiM3MTcxNzEiLz4KPC9nPgo8L3N2Zz4K'), "I'll keep the product", "If I return it, I'm not eligible for future free products or offers."],
 ];
-/* the quick check before the agreement: two statements to tick on one sheet */
+/* the quick check before the agreement: two statements on one sheet, answered with one Yes or No */
 const ELIG = () => [
   [g24(I_TRUCK), 'I have Amazon Prime', "With Prime, the serum ships free. We don't pay back shipping."],
   [g24(I_BAG), "I've spent at least $50 on Amazon in the last 12 months", 'Amazon only lets accounts that have done so post a review.'],
@@ -1086,7 +1089,7 @@ const SCREENS = [
 const ARR_BASE = '2026-12-21', ARR_FROM = '2026-12-19';   /* the demo's delivery day; the first day it can arrive, the day after the sale day */
 const SHEETS = {
   join: () => `<div class="sh-h sh-h--row"><div><h2>Your agreement</h2><p>Tap each one to agree.</p></div><span class="sh-n">${S.join.filter(Boolean).length}/${S.join.length}</span></div>${cks(JOIN(), S.join, 'join')}<div class="sh-f"><button class="cta full" data-act="joined" ${S.join.every(Boolean) ? '' : 'disabled'}>Join</button><button class="quiet-link" data-act="notforme">This isn't for me</button></div>`,
-  elig: () => `<div class="sh-h sh-h--row"><div><h2>Quick check</h2><p>Tap each one that's true for you.</p></div><span class="sh-n">${S.chk.filter(Boolean).length}/${S.chk.length}</span></div>${cks(ELIG(), S.chk, 'chk')}<div class="sh-f"><button class="cta full" data-act="elig:ok" ${S.chk.every(Boolean) ? '' : 'disabled'}>Continue</button><button class="quiet-link" data-act="elig:no">One of these isn't true for me</button></div>`,
+  elig: () => `<div class="sh-h"><h2>Quick check</h2><p>Are both of these true for you?</p></div><div class="ag ag--st">${ELIG().map(([ic, t, d]) => `<div class="ag-row">${ic}<span class="ag-t"><b>${t}</b><span>${d}</span></span></div>`).join('')}</div><div class="yn"><button data-act="elig:no">No</button><button data-act="elig:ok">Yes</button></div>`,
   noelig: () => `<div class="sh-h"><h2>This one isn't open to you</h2><p>This offer needs Amazon Prime, so the serum ships free, and $50 spent on Amazon in the last 12 months, so Amazon lets you post a review.</p></div>
     <p class="sh-note">We'll let you know when another offer comes up.</p>
     <div class="sh-f"><button class="cta full" data-sheet="">Got it</button></div>`,
@@ -1156,7 +1159,7 @@ document.addEventListener('click', (e) => {
   if ((el = q('[data-act]'))) { const a = el.dataset.act;
     if (a === 'joined') { if (!S.join.every(Boolean)) return; S.sheet = null; if (S.sms) youreIn(); else { S.s = 15; S.ph = ''; S.smsOk = 0; } }   /* the phone number page comes right after Join, unless they already agreed to texts */
     else if (a === 'imin') S.s = S.prime === 'yes' && S.elig === 'yes' ? 2 : 12;
-    else if (a === 'elig:ok') { if (!S.chk.every(Boolean)) return; S.prime = 'yes'; S.elig = 'yes'; S.s = 2; }
+    else if (a === 'elig:ok') { S.chk = [1, 1]; S.prime = 'yes'; S.elig = 'yes'; S.s = 2; }
     else if (a === 'elig:no') { S.elig = 'no'; S.s = 0; S.sheet = 'noelig'; }   /* the offer is gone for them: they land on the list, with nothing to go back to */
     else if (a === 'notforme') { S.sheet = null; S.s = 0; }
     else if (a.startsWith('rate:')) S.rate = +a.slice(5);
